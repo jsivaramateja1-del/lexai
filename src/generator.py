@@ -142,7 +142,10 @@ def call_llm(messages: list[dict], retries: int = 2) -> dict:
     for attempt in range(retries + 1):
         try:
             response = requests.post(
-                SARVAM_API_URL, json=payload, headers=headers, timeout=LLM_TIMEOUT
+                SARVAM_API_URL, json=payload, headers=headers,
+                # (connect, read): a dead network or a bad DNS answer should fail in
+                # seconds, not hang for the length of the read timeout.
+                timeout=(5, LLM_TIMEOUT),
             )
             if response.status_code == 429 or response.status_code >= 500:
                 last_error = f"HTTP {response.status_code}: {response.text[:200]}"

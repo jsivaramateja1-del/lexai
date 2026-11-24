@@ -116,6 +116,27 @@ def main() -> None:
     if args.limit:
         questions = questions[: args.limit]
 
+    if args.llm:
+        import socket
+        from urllib.parse import urlparse
+
+        from src.config import SARVAM_API_URL
+
+        host = urlparse(SARVAM_API_URL).hostname or ""
+        if not host:
+            sys.exit(
+                "SARVAM_API_URL is not set, so an LLM evaluation cannot run. "
+                "Set it in .env, or drop --llm to measure retrieval for free."
+            )
+        try:
+            socket.getaddrinfo(host, 443)
+        except OSError as exc:
+            sys.exit(
+                f"Cannot resolve {host} ({exc}). The network is down or DNS is failing, so an "
+                "LLM evaluation would hang on every question.\n"
+                "Fix the connection, or run without --llm to measure retrieval for free."
+            )
+
     try:
         indexed = retriever.stats()["chunks"]
     except Exception:                                            # noqa: BLE001
@@ -138,6 +159,7 @@ def main() -> None:
     print("-" * 92)
 
     rows = []
+    consecutive_failures = 0
     for item in questions:
         started = time.perf_counter()
         result = answer_question(item["question"], top_k=top_k)
@@ -170,6 +192,18 @@ def main() -> None:
                 "latency_ms": elapsed,
             }
         )
+
+        if args.llm and result["mode"] == "llm_error":
+            consecutive_failures += 1
+            if consecutive_failures >= 3:
+                RESULTS_FILE.parent.mkdir(parents=True, exist_ok=True)
+                sys.exit(
+                    "\nThree model calls failed in a row. The network or the API key is the "
+                    "problem, not the questions — stopping so the results are not a record of "
+                    "outages. Re-run when the connection is stable."
+                )
+        else:
+            consecutive_failures = 0
 
         print(f"{item['id']:<5}{' '.join(str(p) for p in expected)[:14]:<16}"
               f"{'yes' if hit else '-':<5}{'yes' if top1 else '-':<6}"
