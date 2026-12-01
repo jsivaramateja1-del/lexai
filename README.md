@@ -57,6 +57,7 @@ data/documents/*.pdf
 | `scripts/ingest.py` | Build/refresh the knowledge base |
 | `scripts/run_eval.py` | Run the evaluation set and report retrieval, refusal and citation rates |
 | `scripts/export_dashboard.py` | Turn the query log into dashboard-ready data with derived columns |
+| `scripts/check_all.py` | One command: unit tests, system drive and a retrieval probe |
 | `docs/DASHBOARD.md` | Power BI build steps, measures and the five visuals |
 | `docs/DEPLOY.md` | Streamlit Community Cloud deployment, secrets and its limits |
 | `eval/questions.json` | Ground truth: questions with expected pages |
@@ -89,10 +90,17 @@ streamlit run app.py
 Run the tests:
 
 ```bash
+python -m scripts.check_all      # everything: tests, system drive, retrieval probe
+```
+
+Or individually:
+
+```bash
 pytest -q
 python tests/smoke_check.py
 python tests/selfdrive.py        # whole system, real PDF, 41 checks
 python -m scripts.run_eval       # 39-question evaluation, free in quote mode
+python -m scripts.run_eval --llm # same, with the model (~2 paise per question)
 ```
 
 ## Configuration
@@ -132,8 +140,12 @@ Real numbers from the current build, one statute (Patents Act, 1970, as amended 
 | Embedding model | paraphrase-multilingual-MiniLM-L12-v2, local, 384 dimensions |
 | Rebuild time | ~22 s |
 | Refusal threshold | cosine distance 0.35 (similarity 0.65), calibrated from test questions |
-| Unit tests | 61 passing, plus a smoke check and a 41-check system test drive |
+| Unit tests | 66 passing, plus a smoke check and a 41-check system test drive |
 | Cost per answered question | roughly 2 paise at introductory Sarvam pricing |
+| Retrieval hit@5 | 73.5% on 34 answerable questions (quote mode) |
+| Top-1 correct | 44.1% — several questions have three valid pages |
+| Refusal accuracy | 64.1%: 22/34 answered, 3/5 off-topic refused (quote mode) |
+| Citations present | 100% of answered questions |
 
 Chunks are cut at clause, sentence or word boundaries, never mid-word: an exact phrase like
 "computer programme per se" is the legal meaning, so a split inside it destroys the evidence.

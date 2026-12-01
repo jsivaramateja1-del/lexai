@@ -171,3 +171,16 @@ def test_a_matching_rewrite_is_accepted_and_stops_the_loop(monkeypatch):
     assert out["accepted"] is True
     assert out["hits"][0]["page"] == 30
     assert any(step["level"] == 2 for step in out["trace"])
+
+
+def test_glossary_covers_the_words_users_actually_type():
+    cases = {
+        "what rights does a patent give me": "exclusive right",
+        "can I register a certification mark": "certification trade mark",
+        "how is a patent application published": "publication of application",
+        "what counts as an invention": "invention means",
+        "can I oppose a registration": "opposition",
+    }
+    for question, expected in cases.items():
+        terms = " ".join(agent.statutory_terms(question))
+        assert expected in terms, f"{question!r} did not map to {expected!r} (got {terms!r})"

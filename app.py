@@ -118,6 +118,24 @@ section[data-testid="stSidebar"] h2{color:var(--ink);font-size:.9rem;letter-spac
 
 
 # --------------------------------------------------------------------- helpers
+@st.cache_resource(show_spinner="Building the index from the bundled documents…")
+def ensure_index() -> int:
+    """Build the vector store if it is empty.
+
+    A hosted deployment starts with an empty filesystem, so without this the app
+    would show zero chunks and refuse every question. Locally it is a no-op.
+    """
+    from src.config import DATA_DIR
+    from src.ingestor import ingest_folder
+
+    try:
+        if retriever.stats()["chunks"] == 0:
+            retriever.add_chunks(ingest_folder(DATA_DIR))
+    except Exception as exc:                                      # noqa: BLE001
+        st.error(f"Could not build the index: {exc}")
+    return retriever.stats()["chunks"]
+
+
 @st.cache_resource
 def warm_embeddings() -> bool:
     """Load the embedding model once per process, not on every rerun."""
@@ -327,6 +345,7 @@ def run(question: str) -> None:
 def main() -> None:
     header()
     warm_embeddings()
+    ensure_index()
     sidebar()
 
     if "messages" not in st.session_state:

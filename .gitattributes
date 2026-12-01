@@ -1,0 +1,9 @@
+# Store text with LF so the repo is identical on Windows, macOS and Linux.
+* text=auto eol=lf
+
+# Binary files are never line-ending converted.
+*.pdf binary
+*.png binary
+*.jpg binary
+*.pbix binary
+*.docx binary
