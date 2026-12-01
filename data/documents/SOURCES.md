@@ -7,6 +7,7 @@ superseded text is still a wrong answer.
 | File | Title | Version / as amended | Source URL | Downloaded |
 | --- | --- | --- | --- | --- |
 | Patents_Act_1970.pdf | The Patents Act, 1970 (39 of 1970) | Incorporating all amendments till 01-08-2024 | https://www.ipindia.gov.in/pages/patents/publications/acts | 16-11-2026 |
+| Trade_Marks_Act_1999.pdf | The Trade Marks Act, 1999 (47 of 1999) | As published by IP India (Act text; amendment markers absent) | https://ipindia.gov.in/frontend/pdf/trade-mark/act/1_43_1_trade-marks-act.pdf | 20-11-2026 |
 
 Notes on individual files:
 

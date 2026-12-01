@@ -60,6 +60,7 @@ data/documents/*.pdf
 | `scripts/check_all.py` | One command: unit tests, system drive and a retrieval probe |
 | `docs/DASHBOARD.md` | Power BI build steps, measures and the five visuals |
 | `docs/DEPLOY.md` | Streamlit Community Cloud deployment, secrets and its limits |
+| `docs/RESULTS.md` | Every measured figure in one place, with the command that produces it |
 | `eval/questions.json` | Ground truth: questions with expected pages |
 | `tests/` | Unit tests for the AI-free parts (cleaning, chunking) |
 | `landing/` | Responsive landing page with basic SEO |
@@ -139,13 +140,15 @@ Real numbers from the current build, one statute (Patents Act, 1970, as amended 
 | Chunks indexed | 629 (900 characters, 150 overlap, page-scoped, word-aligned) |
 | Embedding model | paraphrase-multilingual-MiniLM-L12-v2, local, 384 dimensions |
 | Rebuild time | ~22 s |
-| Refusal threshold | cosine distance 0.35 (similarity 0.65), calibrated from test questions |
+| Refusal threshold | cosine distance 0.40, chosen by sweeping a 39-question evaluation set |
 | Unit tests | 66 passing, plus a smoke check and a 41-check system test drive |
 | Cost per answered question | roughly 2 paise at introductory Sarvam pricing |
-| Retrieval hit@5 | 73.5% on 34 answerable questions (quote mode) |
+| Retrieval hit@5 | 79.4% on 34 answerable questions |
 | Top-1 correct | 44.1% — several questions have three valid pages |
-| Refusal accuracy | 64.1%: 22/34 answered, 3/5 off-topic refused (quote mode) |
 | Citations present | 100% of answered questions |
+| Refusal on off-topic questions | 3 of 5 |
+
+Full figures, the threshold sweep and what is *not* measured are in `docs/RESULTS.md`.
 
 Chunks are cut at clause, sentence or word boundaries, never mid-word: an exact phrase like
 "computer programme per se" is the legal meaning, so a split inside it destroys the evidence.

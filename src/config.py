@@ -67,7 +67,7 @@ LEXICAL_ACCEPT = os.getenv("LEXICAL_ACCEPT", "true").lower() == "true"
 MAX_ATTEMPTS = int(os.getenv("MAX_ATTEMPTS", "4"))
 
 # Cosine distance above which we refuse to answer ("not in the knowledge base").
-MAX_DISTANCE = float(os.getenv("MAX_DISTANCE", "0.75"))
+MAX_DISTANCE = float(os.getenv("MAX_DISTANCE", "0.40"))
 
 # A match this close stops the agent immediately. Between STRONG_DISTANCE and
 # MAX_DISTANCE the hit is "provisional": usable as a fallback, but not good

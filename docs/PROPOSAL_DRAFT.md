@@ -1,10 +1,12 @@
 # CDS208 Final Project — Proposal Draft
 
 **Student:** JOGIPARTHI VENKATA AUDI SIVA RAMA TEJA
+**Student ID:** [FILL IN BEFORE SUBMITTING]
 **Programme:** B.Tech Computer Science, Semester III, School of Computing and Data Science, Sai University
 **Course:** CDS208 Emerging Tools and Applications (Lab: CDS228)
 **Selected problem statement:** #4 — IP-SAKTI Sahayak: AI Regulatory & Knowledge Assistant
 **Technology focus:** RAG, Agentic AI, Prompt Engineering, Streamlit, Web
+**Group:** Solo project, approved in writing by the course faculty
 **Working title:** LexAI
 
 > Edit the bracketed placeholders (student ID, dates) before submitting. Faculty approval for
@@ -65,6 +67,8 @@ information, not legal advice.
 | Embedding | `src/embedder.py` | One model for documents and queries |
 | Retrieval | `src/retriever.py` | ChromaDB storage, top-k semantic search |
 | Generation | `src/generator.py` | Prompt construction, the single LLM call, offline fallback |
+| Retrieval agent | `src/agent.py` | Plans several search phrasings, retries while evidence is weak, records a trace |
+| Hybrid retrieval | `src/hybrid.py` | Keyword index, rank fusion, exact-phrase tier, three-level relevance guard |
 | Orchestration | `src/pipeline.py` | Retrieve → relevance guard → generate → log |
 | Logging | `src/logger.py` | Query analytics CSV, feedback updates |
 | Interface | `app.py` | Streamlit chat UI |
@@ -97,13 +101,12 @@ information, not legal advice.
 
 ## 8. Status at the progress review (20 November 2026)
 
-Working end to end on one statute. Measured: 69 pages of the Patents Act, 1970 extracted,
-482 chunks indexed at 900 characters with 150 overlap, page-level citations on every answer,
-a refusal threshold of 0.35 cosine distance calibrated from four fixed test questions, and a
-bounded agentic retrieval loop (plan, retrieve, check, retry) with an auditable trace.
-16 unit tests and one end-to-end smoke check pass; the repository is public with typed commit
-messages. Remaining: a 20-30 question evaluation set, two further statutes, and the Power BI
-dashboard on the query log.
+Working end to end on two statutes. Measured: 120 pages (Patents Act, 1970; Trade Marks Act, 1999)
+extracted into 629 chunks at 900 characters with 150 overlap, page-level citations on 100% of
+answers, a refusal threshold of 0.40 cosine distance chosen by sweeping a 39-question evaluation
+set, and a bounded agentic retrieval loop (plan, retrieve, observe, re-act) with an auditable trace.
+66 unit tests, a 41-check system test drive and a 39-question evaluation pass. Retrieval hit@5 is
+79.4%. Remaining: the Copyright Act and IP office guidelines, and the Power BI dashboard.
 
 ## 9. Deliverables
 

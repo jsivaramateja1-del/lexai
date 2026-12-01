@@ -34,8 +34,9 @@ invisible".
    STRONG_DISTANCE = "0.28"
    ```
 
-4. **Build the index at boot.** The deployed filesystem is wiped on redeploy, so the app must be able
-   to rebuild `chroma_db/` itself. Add this to `app.py`, above `main()`:
+4. **The index builds itself at boot.** The deployed filesystem is wiped on redeploy, so `app.py`
+   calls `ensure_index()` on start-up and rebuilds `chroma_db/` from the bundled PDFs when it is
+   empty. Nothing to add — it is already there:
 
    ```python
    @st.cache_resource(show_spinner="Building the index from the bundled documents…")
