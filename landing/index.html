@@ -1,57 +1,69 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LexAI — Source-cited answers on Indian IP law</title>
-  <meta name="description" content="LexAI is a retrieval-augmented AI assistant that answers questions on Indian patents, trademarks and copyright using official documents, with page-level citations." />
-  <meta name="keywords" content="Indian patent law, trademark, copyright, RAG, AI assistant, IP knowledge base" />
+  <meta name="description" content="LexAI answers questions about Indian patents and trademarks using only official documents, citing the document and page for every claim, and refusing when the documents do not cover the question." />
   <meta name="author" content="J. V. Audi Siva Rama Teja" />
-  <link rel="canonical" href="https://github.com/jsivaramateja1-del/lexai" />
-
-  <!-- Open Graph / social preview -->
   <meta property="og:type" content="website" />
   <meta property="og:title" content="LexAI" />
-  <meta property="og:description" content="Ask about Indian IP law in plain language. Get answers grounded in official documents, with citations." />
-  <meta property="og:url" content="https://github.com/jsivaramateja1-del/lexai" />
-  <meta name="twitter:card" content="summary_large_image" />
-
+  <meta property="og:description" content="Ask about Indian IP law in plain language. Every answer cites the page it came from; questions outside the documents are refused." />
+  <link rel="canonical" href="https://github.com/jsivaramateja1-del/lexai" />
   <link rel="stylesheet" href="styles.css" />
+  <script>
+    // Set the theme before first paint so the page never flashes the wrong one.
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('lexai-theme'); } catch (e) {}
+      var prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+      document.documentElement.dataset.theme = saved || (prefersLight ? 'light' : 'dark');
+    })();
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
   <header class="site-header">
-    <nav class="nav" aria-label="Main navigation">
+    <nav class="nav" aria-label="Main">
       <a class="brand" href="#top">
         <span class="brand-mark" aria-hidden="true">§</span>
-        LexAI
+        <span>LexAI</span>
       </a>
-      <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks">
-        Menu
-      </button>
-      <ul class="nav-links" id="navLinks">
-        <li><a href="#problem">Problem</a></li>
-        <li><a href="#how">How it works</a></li>
-        <li><a href="#features">Features</a></li>
-        <li><a class="btn btn-small" href="https://github.com/jsivaramateja1-del/lexai" target="_blank" rel="noopener">GitHub</a></li>
-      </ul>
+
+      <div class="nav-actions">
+        <ul class="nav-links" id="navLinks">
+          <li><a href="#problem">Problem</a></li>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#proof">Results</a></li>
+          <li><a class="btn btn-small" href="https://github.com/jsivaramateja1-del/lexai" target="_blank" rel="noopener">View the code</a></li>
+        </ul>
+
+        <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="true" aria-label="Switch to light appearance">
+          <span class="theme-icon" aria-hidden="true"></span>
+          <span class="theme-label">Dark</span>
+        </button>
+
+        <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="navLinks">
+          Menu
+        </button>
+      </div>
     </nav>
   </header>
 
   <main id="main">
     <section class="hero" id="top">
+      <p class="eyebrow">CDS208 final project · problem statement #4</p>
       <h1>Ask about Indian IP law.<br />Get answers you can check.</h1>
       <p class="lede">
-        LexAI reads the Patents Act, 1970 and the Trade Marks Act, 1999, then answers your
-        question using only those documents —
-        with the document name and page number attached to every claim.
+        LexAI reads the Patents Act, 1970 and the Trade Marks Act, 1999, then answers your question
+        using only those documents — with the document name and page number attached to every claim.
       </p>
       <div class="hero-actions">
         <a class="btn" href="https://github.com/jsivaramateja1-del/lexai" target="_blank" rel="noopener">View the project</a>
         <a class="btn btn-ghost" href="#how">See how it works</a>
       </div>
-      <p class="disclaimer">General information, not legal advice.</p>
+      <p class="disclaimer">General information extracted from public documents, not legal advice.</p>
     </section>
 
     <section class="section" id="problem">
@@ -59,55 +71,59 @@
       <div class="grid grid-3">
         <article class="card">
           <h3>Documents are scattered</h3>
-          <p>Statutes, rules, fee schedules and examination guidelines sit in different PDFs, each running to hundreds of pages.</p>
+          <p>Two statutes, 120 pages, sections that cross-reference other sections. Finding one answer means reading three places.</p>
         </article>
         <article class="card">
           <h3>Chatbots guess</h3>
-          <p>A general model will happily invent a section number. In a legal question, a confident wrong answer is worse than no answer.</p>
+          <p>A general model will name a section number that does not exist, in fluent prose. A wrong legal answer looks exactly like a right one.</p>
         </article>
         <article class="card">
           <h3>Answers must be checkable</h3>
-          <p>Every response here points at the exact passage it came from, so you can read the original before you rely on it.</p>
+          <p>Every response points at the passage it came from, so you can read the original before relying on it.</p>
         </article>
       </div>
     </section>
 
     <section class="section section-alt" id="how">
-      <h2>How it works</h2>
+      <h2>How a question is answered</h2>
       <ol class="steps">
-        <li><strong>Ingest.</strong> PDFs are extracted, cleaned and split into overlapping chunks, each tagged with its source and page.</li>
-        <li><strong>Embed.</strong> A local multilingual model turns every chunk into a vector that captures meaning, not just keywords.</li>
-        <li><strong>Retrieve.</strong> Your question becomes a vector too; the closest chunks come back from the vector database.</li>
-        <li><strong>Ground.</strong> Only those passages are sent to the language model, which must answer from them and cite them.</li>
-        <li><strong>Refuse.</strong> If nothing is close enough, the assistant says the documents do not cover it instead of guessing.</li>
+        <li><strong>Ingest.</strong> PDFs are cleaned and split into page-scoped chunks, each tagged with its source and page.</li>
+        <li><strong>Embed.</strong> A local multilingual model turns every chunk into a vector that captures meaning.</li>
+        <li><strong>Search twice.</strong> Your question is matched by meaning and by exact statutory wording, then both rankings are fused.</li>
+        <li><strong>Retry if weak.</strong> If the evidence is not strong, the agent rephrases and searches again — up to four attempts, each recorded.</li>
+        <li><strong>Ground or refuse.</strong> Only the retrieved passages reach the model, which must cite them. If nothing is close enough, it says so before the model is called.</li>
       </ol>
     </section>
 
-    <section class="section" id="features">
-      <h2>What it does</h2>
-      <div class="grid grid-2">
-        <article class="card">
-          <h3>Cited answers</h3>
-          <p>Each claim carries a document name and page number, plus a similarity score you can inspect.</p>
-        </article>
-        <article class="card">
-          <h3>Honest refusals</h3>
-          <p>A relevance threshold stops the model from answering outside the knowledge base.</p>
-        </article>
-        <article class="card">
-          <h3>Multilingual questions</h3>
-          <p>The embedding model is multilingual by design, so an Indian-language question can match English statute text. This path is untested in the current build.</p>
-        </article>
-        <article class="card">
-          <h3>Usage analytics</h3>
-          <p>Every query is logged with latency and sources used, feeding a Power BI dashboard on real usage.</p>
-        </article>
+    <section class="section" id="proof">
+      <h2>What it measures</h2>
+      <div class="figures">
+        <div class="figure">
+          <span class="figure-value">629</span>
+          <span class="figure-label">chunks indexed across two statutes</span>
+        </div>
+        <div class="figure">
+          <span class="figure-value">79.4%</span>
+          <span class="figure-label">of questions retrieve an expected page in the top five</span>
+        </div>
+        <div class="figure">
+          <span class="figure-value">100%</span>
+          <span class="figure-label">of answers carry a document and page citation</span>
+        </div>
+        <div class="figure">
+          <span class="figure-value">39</span>
+          <span class="figure-label">questions in the evaluation set, with results published</span>
+        </div>
       </div>
+      <p class="fineprint">
+        Figures from the project's own evaluation set; the misses and the method are in
+        <a href="https://github.com/jsivaramateja1-del/lexai/blob/main/docs/RESULTS.md" target="_blank" rel="noopener">docs/RESULTS.md</a>.
+      </p>
     </section>
   </main>
 
   <footer class="site-footer">
-    <p>CDS208 final project · Sai University · Built by J. V. Audi Siva Rama Teja</p>
+    <p>LexAI · CDS208 final project · Sai University · built by J. V. Audi Siva Rama Teja</p>
     <p class="disclaimer">General information extracted from public documents, not legal advice.</p>
   </footer>
 

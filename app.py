@@ -36,19 +36,37 @@ st.set_page_config(
 )
 
 # --------------------------------------------------------------------------- css
-CSS = """
+# Two appearances, one token set. The CSS below is a template: the palette is
+# substituted per render, so a theme switch changes colours and nothing else.
+THEMES: dict[str, dict[str, str]] = {
+    "dark": {
+        "ground": "#0e1114", "panel": "#161a1f", "panel2": "#1c2228", "line": "#262d35",
+        "ink": "#e9e6df", "ink2": "#a9b2bb", "ink3": "#77828c",
+        "accent": "#e0b252", "accent_ink": "#1a1305", "accent_soft": "rgba(224,178,82,.12)",
+        "good": "#5fbf8a", "bad": "#e0705f",
+    },
+    "light": {
+        "ground": "#fbfaf7", "panel": "#ffffff", "panel2": "#f3f1ea", "line": "#ddd8cc",
+        "ink": "#10202b", "ink2": "#4a5b68", "ink3": "#77828c",
+        "accent": "#8a5a12", "accent_ink": "#ffffff", "accent_soft": "rgba(138,90,18,.10)",
+        "good": "#1f7a4d", "bad": "#b4432f",
+    },
+}
+
+CSS_TEMPLATE = """
 <style>
 :root{
-  --ground:#0e1114; --panel:#161a1f; --panel-2:#1c2228; --line:#262d35;
-  --ink:#e9e6df; --ink-2:#a9b2bb; --ink-3:#77828c;
-  --accent:#e0b252; --accent-soft:rgba(224,178,82,.12);
-  --good:#5fbf8a; --bad:#e0705f;
-  --radius:14px;
+  --ground:__GROUND__; --panel:__PANEL__; --panel-2:__PANEL2__; --line:__LINE__;
+  --ink:__INK__; --ink-2:__INK2__; --ink-3:__INK3__;
+  --accent:__ACCENT__; --accent-ink:__ACCENT_INK__; --accent-soft:__ACCENT_SOFT__;
+  --good:__GOOD__; --bad:__BAD__;
+  --radius:14px; --tap:44px;
 }
-.stApp{background:var(--ground);color:var(--ink);}
+.stApp{background:var(--ground);color:var(--ink);
+  --background-color:var(--ground); --secondary-background-color:var(--panel);
+  --text-color:var(--ink); --primary-color:var(--accent);}
 html,body,[class*="css"]{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;}
-/* Hide the chrome, but keep the header alive: it holds the sidebar toggle.
-   Hiding `header` outright made a collapsed sidebar impossible to reopen. */
+/* Hide the chrome, but keep the header alive: it holds the sidebar toggle. */
 #MainMenu,footer{visibility:hidden;}
 [data-testid="stToolbar"]{visibility:hidden;}
 [data-testid="stDecoration"]{display:none;}
@@ -56,16 +74,17 @@ html,body,[class*="css"]{font-family:'Inter','Segoe UI',system-ui,-apple-system,
 [data-testid="stSidebarCollapseButton"]{visibility:visible !important;}
 [data-testid="stSidebarCollapsedControl"]{visibility:visible !important;}
 .block-container{padding-top:2.2rem;max-width:1080px;}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px;}
 
 /* brand header */
 .lex-head{display:flex;align-items:center;gap:14px;margin-bottom:6px;}
 .lex-mark{width:44px;height:44px;border-radius:12px;background:var(--accent);
-  color:#1a1305;display:grid;place-items:center;font-weight:700;font-size:22px;}
-.lex-title{font-size:1.55rem;font-weight:650;letter-spacing:-.01em;margin:0;}
+  color:var(--accent-ink);display:grid;place-items:center;font-weight:700;font-size:22px;}
+.lex-title{font-size:1.55rem;font-weight:650;letter-spacing:-.01em;margin:0;color:var(--ink);}
 .lex-sub{color:var(--ink-3);font-size:.86rem;margin:2px 0 0;}
 .lex-chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 22px;}
 .chip{border:1px solid var(--line);background:var(--panel);color:var(--ink-2);
-  border-radius:999px;padding:4px 11px;font-size:.74rem;letter-spacing:.02em;}
+  border-radius:999px;padding:6px 12px;font-size:.74rem;letter-spacing:.02em;}
 .chip b{color:var(--ink);font-weight:600;}
 .chip.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
 
@@ -80,11 +99,14 @@ html,body,[class*="css"]{font-family:'Inter','Segoe UI',system-ui,-apple-system,
 .src{border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;
   background:var(--panel-2);padding:12px 14px;margin-bottom:10px;}
 .src-top{display:flex;justify-content:space-between;gap:12px;font-size:.78rem;
-  color:var(--ink-2);margin-bottom:6px;}
+  color:var(--ink-2);margin-bottom:6px;flex-wrap:wrap;}
 .src-top b{color:var(--ink);font-weight:600;}
 .src-body{color:var(--ink-2);font-size:.82rem;line-height:1.55;}
+.badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;
+  border:1px solid var(--line);color:var(--accent);font-size:.68rem;letter-spacing:.03em;}
+.src-note{color:var(--ink-3);font-size:.74rem;margin:-2px 0 10px;}
 
-/* trace */
+/* agent trace */
 .trace-row{display:grid;grid-template-columns:26px 118px 1fr auto;gap:10px;
   align-items:baseline;padding:7px 0;border-top:1px solid var(--line);font-size:.8rem;}
 .trace-row:first-of-type{border-top:0;}
@@ -93,28 +115,40 @@ html,body,[class*="css"]{font-family:'Inter','Segoe UI',system-ui,-apple-system,
 .trace-q{color:var(--ink-2);}
 .trace-score{color:var(--ink);font-variant-numeric:tabular-nums;}
 .ok{color:var(--good);} .no{color:var(--bad);} .warn{color:var(--accent);}
-.badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;
-  border:1px solid var(--line);color:var(--accent);font-size:.68rem;letter-spacing:.03em;}
-.src-note{color:var(--ink-3);font-size:.74rem;margin:-2px 0 10px;}
 
-/* sidebar + controls */
+/* sidebar and controls */
 section[data-testid="stSidebar"]{background:var(--panel);border-right:1px solid var(--line);}
 section[data-testid="stSidebar"] *{color:var(--ink-2);}
-section[data-testid="stSidebar"] h2{color:var(--ink);font-size:.9rem;letter-spacing:.06em;
-  text-transform:uppercase;}
-.stat{display:flex;justify-content:space-between;font-size:.82rem;padding:6px 0;
-  border-bottom:1px solid var(--line);}
+section[data-testid="stSidebar"] h2{color:var(--ink);font-size:.9rem;letter-spacing:.06em;text-transform:uppercase;}
+.stat{display:flex;justify-content:space-between;font-size:.82rem;padding:6px 0;border-bottom:1px solid var(--line);}
 .stat b{color:var(--ink);font-variant-numeric:tabular-nums;}
-.stButton>button{border-radius:10px;border:1px solid var(--line);background:var(--panel-2);
-  color:var(--ink);font-size:.83rem;}
+.stButton>button{min-height:var(--tap);border-radius:10px;border:1px solid var(--line);
+  background:var(--panel-2);color:var(--ink);font-size:.83rem;}
 .stButton>button:hover{border-color:var(--accent);color:var(--accent);}
 [data-testid="stExpander"]{border:1px solid var(--line);border-radius:10px;background:transparent;}
 [data-testid="stExpander"] summary{color:var(--ink-2);font-size:.82rem;}
 .lex-note{color:var(--ink-3);font-size:.75rem;line-height:1.5;}
 .lex-empty{border:1px dashed var(--line);border-radius:var(--radius);padding:22px;
   color:var(--ink-3);font-size:.88rem;line-height:1.6;}
+@media (prefers-reduced-motion: reduce){*{transition:none !important;animation:none !important;}}
 </style>
 """
+
+
+def build_css(theme: str) -> str:
+    """Substitute one palette into the template. Placeholders avoid brace escaping."""
+    palette = THEMES.get(theme, THEMES["dark"])
+    replacements = {
+        "__GROUND__": palette["ground"], "__PANEL__": palette["panel"],
+        "__PANEL2__": palette["panel2"], "__LINE__": palette["line"],
+        "__INK__": palette["ink"], "__INK2__": palette["ink2"], "__INK3__": palette["ink3"],
+        "__ACCENT__": palette["accent"], "__ACCENT_INK__": palette["accent_ink"],
+        "__ACCENT_SOFT__": palette["accent_soft"], "__GOOD__": palette["good"], "__BAD__": palette["bad"],
+    }
+    css = CSS_TEMPLATE
+    for token, value in replacements.items():
+        css = css.replace(token, value)
+    return css
 
 
 # --------------------------------------------------------------------- helpers
@@ -145,8 +179,12 @@ def warm_embeddings() -> bool:
     return True
 
 
+def current_theme() -> str:
+    return st.session_state.get("theme", "dark")
+
+
 def header() -> None:
-    st.markdown(CSS, unsafe_allow_html=True)
+    st.markdown(build_css(current_theme()), unsafe_allow_html=True)
     st.markdown(
         """
         <div class="lex-head">
@@ -183,6 +221,20 @@ def header() -> None:
 
 def sidebar() -> None:
     with st.sidebar:
+        st.header("Appearance")
+        choice = st.radio(
+            "Theme",
+            options=["dark", "light"],
+            index=0 if current_theme() == "dark" else 1,
+            horizontal=True,
+            label_visibility="collapsed",
+            help="Switch between the dark and light palettes.",
+        )
+        if choice != current_theme():
+            st.session_state.theme = choice
+            st.rerun()
+
+        st.divider()
         st.header("Knowledge base")
         try:
             info = retriever.stats()
