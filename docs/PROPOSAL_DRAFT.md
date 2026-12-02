@@ -1,7 +1,7 @@
 # CDS208 Final Project — Proposal Draft
 
-**Student:** JOGIPARTHI VENKATA AUDI SIVA RAMA TEJA
-**Student ID:** [FILL IN BEFORE SUBMITTING]
+**Student:** Jogiparthi Venkata Audi Siva Rama Teja
+**PRN:** 250200278
 **Programme:** B.Tech Computer Science, Semester III, School of Computing and Data Science, Sai University
 **Course:** CDS208 Emerging Tools and Applications (Lab: CDS228)
 **Selected problem statement:** #4 — IP-SAKTI Sahayak: AI Regulatory & Knowledge Assistant
