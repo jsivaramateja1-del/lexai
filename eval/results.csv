@@ -1,0 +1,40 @@
+id,question,source,answerable,expected_pages,retrieved_pages,retrieval_hit,top1_correct,refused,mode,cited,best_distance,best_score,strong,attempts,latency_ms
+Q01,What is not patentable?,Patents_Act_1970.pdf,True,9,9 41 1 61 21,1,1,0,extractive,1,0.314,0.686,0,2,10885
+Q02,What counts as an invention?,Patents_Act_1970.pdf,True,8,8 9 8 47 7,1,1,0,extractive,1,0.271,0.729,0,2,172
+Q03,How long does a patent last?,Patents_Act_1970.pdf,True,30 31,13 30 11 24 33,1,0,1,no_answer,0,0.421,0.579,0,2,88
+Q04,What is a provisional specification?,Patents_Act_1970.pdf,True,11 12 13,24 24 12 13 12,1,0,0,extractive,1,0.286,0.714,0,2,53
+Q05,When must I request examination?,Patents_Act_1970.pdf,True,15 16 17,16 1 14 17 15,1,1,0,extractive,1,0.267,0.733,0,2,112
+Q06,Can I oppose the grant of a patent?,Patents_Act_1970.pdf,True,8 20 21,20 58 41 30 23,1,1,0,extractive,1,0.258,0.742,0,1,60
+Q07,What is a compulsory licence?,Patents_Act_1970.pdf,True,40 41 43,4 46 46 45 44,0,0,0,extractive,1,0.271,0.729,0,1,28
+Q08,What is the fee for renewing a patent?,Patents_Act_1970.pdf,True,26 30 31,30 30 31 14 62,1,1,1,no_answer,0,0.372,0.628,0,2,147
+Q09,Who can apply for a patent?,Patents_Act_1970.pdf,True,10,10 2 24 10 11,1,1,0,extractive,1,0.309,0.691,0,2,144
+Q10,What is an inventive step?,Patents_Act_1970.pdf,True,8 9 20,13 9 8 10 34,1,0,1,no_answer,0,0.545,0.455,0,2,149
+Q11,What is anticipation of an invention?,Patents_Act_1970.pdf,True,16 23 24,8 9 8 47 7,0,0,0,extractive,1,0.271,0.729,0,2,173
+Q12,Can a lapsed patent be restored?,Patents_Act_1970.pdf,True,33,33 33 30 3 34,1,1,0,extractive,1,0.25,0.75,0,1,59
+Q13,What is a patent of addition?,Patents_Act_1970.pdf,True,8 19 30,31 31 30 3 31,1,0,0,extractive,1,0.229,0.771,0,1,24
+Q14,What rights does a patent give me?,Patents_Act_1970.pdf,True,28,29 34 44 34 38,0,0,0,extractive,1,0.25,0.75,0,1,96
+Q15,What is infringement of a patent?,Patents_Act_1970.pdf,True,50 51,52 52 51 34 55,1,0,0,extractive,1,0.315,0.685,0,2,79
+Q16,Can I assign or license my patent?,Patents_Act_1970.pdf,True,11 18 19,45 21 37 18 45,1,0,0,extractive,1,0.272,0.728,0,1,103
+Q17,Who can act as a patent agent?,Patents_Act_1970.pdf,True,55 56 57,57 57 57 56 57,1,1,0,extractive,1,0.26,0.74,0,1,56
+Q18,Are atomic energy inventions patentable?,Patents_Act_1970.pdf,True,10 26 36,36 10 9 41 1,1,1,1,no_answer,0,0.369,0.631,0,2,86
+Q19,What is an international application?,Patents_Act_1970.pdf,True,8 11 12,11 60 8 6 7,1,1,1,no_answer,0,0.501,0.499,0,2,83
+Q20,What is the register of patents?,Patents_Act_1970.pdf,True,9 23 36,36 38 37 36 30,1,1,0,extractive,1,0.347,0.653,0,2,111
+Q21,Can the government use my patented invention?,Patents_Act_1970.pdf,True,36 47 48,8 9 8 47 7,1,0,0,extractive,1,0.271,0.729,0,2,132
+Q22,What happens if I do not pay the renewal fee?,Patents_Act_1970.pdf,True,30,14 52 13 14 26,0,0,1,no_answer,0,0.493,0.507,0,3,108
+Q23,What must a complete specification contain?,Patents_Act_1970.pdf,True,11 12 13,17 21 12 34 34,1,0,1,no_answer,0,0.428,0.572,0,2,180
+Q24,How is a patent application published?,Patents_Act_1970.pdf,True,14,1 14 15 62 43,1,0,0,extractive,1,0.484,0.516,0,2,86
+Q25,What is the trademark fee for a small enterprise?,Patents_Act_1970.pdf,False,,7 9 8 14 15,0,0,0,extractive,1,0.335,0.665,0,3,138
+Q26,How long does copyright last in India?,Patents_Act_1970.pdf,False,,13 14 30 9 8,0,0,1,no_answer,0,0.538,0.462,0,2,147
+Q27,Can I register an industrial design?,Patents_Act_1970.pdf,False,,69 37 42 68 6,0,0,1,no_answer,0,0.512,0.488,0,2,111
+Q28,What is the penalty for stealing a trade secret?,Patents_Act_1970.pdf,False,,37 55 38 36 56,0,0,1,no_answer,0,0.425,0.575,0,2,53
+Q29,What is the filing fee at the United States patent office?,Patents_Act_1970.pdf,False,,15 64 11 27 10,0,0,0,extractive,1,0.261,0.739,0,2,177
+Q30,What is a trade mark?,Trade_Marks_Act_1999.pdf,True,4 5,14 9 8 7 15,0,0,0,extractive,1,0.282,0.718,0,2,49
+Q31,How long does a trade mark registration last?,Trade_Marks_Act_1999.pdf,True,13 14,13 14 48 13 8,1,1,0,extractive,1,0.201,0.799,0,1,27
+Q32,Can I oppose a trade mark application?,Trade_Marks_Act_1999.pdf,True,12 13 21,9 15 43 22 21,1,0,1,no_answer,0,0.41,0.59,0,3,80
+Q33,What is infringement of a trade mark?,Trade_Marks_Act_1999.pdf,True,24 27 29,46 14 15 51 15,0,0,0,extractive,1,0.276,0.724,0,2,116
+Q34,What is a collective mark?,Trade_Marks_Act_1999.pdf,True,5 26 27,27 27 27 5 5,1,1,0,extractive,1,0.344,0.656,0,2,51
+Q35,What is a certification trade mark?,Trade_Marks_Act_1999.pdf,True,5 20 27,29 28 20 28 8,1,0,0,extractive,1,0.281,0.719,0,1,57
+Q36,What is deceptive similarity?,Trade_Marks_Act_1999.pdf,True,9 14 29,15 10 36 7 31,0,0,1,no_answer,0,0.661,0.339,0,2,116
+Q37,What are the grounds for refusal of registration?,Trade_Marks_Act_1999.pdf,True,11 12,12 11 23 7 13,1,1,1,no_answer,0,0.401,0.599,0,2,121
+Q38,What is passing off?,Trade_Marks_Act_1999.pdf,True,8 43 44,43 14 33 44 14,1,1,1,no_answer,0,0.738,0.262,0,2,157
+Q39,What is a well-known trade mark?,Trade_Marks_Act_1999.pdf,True,7 8,9 8 8 8 8,1,0,0,extractive,1,0.353,0.647,0,2,55
