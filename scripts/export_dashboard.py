@@ -88,6 +88,20 @@ def main() -> None:
     if not rows:
         sys.exit("The query log is empty. Ask a few questions in the app first.")
 
+    # Test runs write to the same log as real questions. A smoke check indexes a fake
+    # two-page PDF, so any row citing it is a test, not usage — drop those.
+    test_markers = ("sample", "test_question", "Test question")
+    kept, skipped = [], 0
+    for row in rows:
+        haystack = f"{row.get('sources','')} {row.get('question','')}"
+        if any(marker.lower() in haystack.lower() for marker in test_markers):
+            skipped += 1
+            continue
+        kept.append(row)
+    if skipped:
+        print(f"skipped {skipped} test row(s) — smoke-check traffic, not usage")
+    rows = kept
+
     out_rows = []
     for row in rows:
         stamp = parse_time(row.get("timestamp_ist", ""))
