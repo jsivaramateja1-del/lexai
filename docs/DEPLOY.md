@@ -1,4 +1,9 @@
-# Deploying LexAI
+# Deploying LexAI — Streamlit Community Cloud
+
+> Hosting on Render or Railway, or wondering about Vercel? See **docs/DEPLOY_RENDER.md**. Short
+> version: Render works through the Dockerfile in this repository; Vercel cannot run Streamlit at
+> all, because it is a long-running process rather than a serverless function.
+
 
 Everything below is free. The app is a Streamlit process with local embeddings and a local vector
 store, which shapes what deployment can and cannot do.

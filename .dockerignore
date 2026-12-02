@@ -1,0 +1,17 @@
+# Never ship secrets, local state or rebuildable artefacts into the image.
+.env
+.streamlit/secrets.toml
+.venv/
+venv/
+chroma_db/
+analytics/queries.csv
+analytics/dashboard_data.csv
+analytics/charts/
+eval/results.csv
+.git/
+.github/
+__pycache__/
+*.pyc
+.pytest_cache/
+docs/final-deck.html
+notes/
