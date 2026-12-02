@@ -60,6 +60,8 @@ data/documents/*.pdf
 | `scripts/check_all.py` | One command: unit tests, system drive and a retrieval probe |
 | `docs/DASHBOARD.md` | Power BI build steps, measures and the five visuals |
 | `docs/DEPLOY.md` | Streamlit Community Cloud deployment, secrets and its limits |
+| `docs/final-deck.html` | The 12-slide submission deck (open in a browser; downloads to PPTX or PDF) |
+| `docs/DEMO_SCRIPT.md` | Two-and-a-half-minute demo video script with narration and fallbacks |
 | `docs/RESULTS.md` | Every measured figure in one place, with the command that produces it |
 | `eval/questions.json` | Ground truth: questions with expected pages |
 | `tests/` | Unit tests for the AI-free parts (cleaning, chunking) |
