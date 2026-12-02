@@ -1,5 +1,9 @@
 # Submission checklist
 
+**Live application:** <https://audi-lex-ai.streamlit.app>
+**Deployed settings:** Streamlit Community Cloud · Python 3.14 · `MAX_DISTANCE=0.35` · LLM answers on
+
+
 Everything to do, in order, with the exact values to paste. Tick as you go.
 
 ---

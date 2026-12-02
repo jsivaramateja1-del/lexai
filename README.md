@@ -1,4 +1,6 @@
 # LexAI
+
+**Live application: <https://audi-lex-ai.streamlit.app>** · source: [github.com/jsivaramateja1-del/lexai](https://github.com/jsivaramateja1-del/lexai)
 > Developed for CDS208 problem statement #4 — IP-SAKTI Sahayak.
 
 A source-cited AI assistant for Indian intellectual property information. Ask a question in
