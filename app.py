@@ -35,7 +35,6 @@ st.set_page_config(
     # Force the sidebar open: on a narrow window Streamlit collapses it by default,
     # and the sidebar is where the answer mode and the corpus size are reported.
     initial_sidebar_state="expanded",
-    initial_sidebar_state="expanded",
 )
 
 # --------------------------------------------------------------------------- css
