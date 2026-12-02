@@ -32,6 +32,9 @@ st.set_page_config(
     page_title="LexAI — cited answers on Indian IP law",
     page_icon="§",
     layout="wide",
+    # Force the sidebar open: on a narrow window Streamlit collapses it by default,
+    # and the sidebar is where the answer mode and the corpus size are reported.
+    initial_sidebar_state="expanded",
     initial_sidebar_state="expanded",
 )
 
