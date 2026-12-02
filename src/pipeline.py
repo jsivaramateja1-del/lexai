@@ -30,13 +30,15 @@ def answer_question(
     question = (question or "").strip()
     query_id = new_query_id()
     if not question:
-        return _result(query_id, "Please type a question.", [], "error", "empty question")
+        return _result(query_id, question, "Please type a question.", [], "error", "empty question")
 
     total_started = time.perf_counter()
 
-    # 1. Retrieve - the agent may try several phrasings and records each attempt
+    # 1. Retrieve. A follow-up like "what about software?" carries no topic on its own,
+    # so retrieval uses a resolved query while the model still answers the original.
+    search_question = agent.resolve_followup(question, history)
     retrieve_started = time.perf_counter()
-    evidence = agent.collect_evidence(question, top_k=top_k)
+    evidence = agent.collect_evidence(search_question, top_k=top_k)
     hits = evidence["hits"]
     trace = evidence["trace"]
     retrieval_ms = int((time.perf_counter() - retrieve_started) * 1000)
@@ -47,7 +49,7 @@ def answer_question(
     # Re-testing distance here would silently undo the lexical rule.
     if not evidence["accepted"] or not hits:
         result = _result(
-            query_id, NO_ANSWER, hits, "no_answer", "",
+            query_id, question, NO_ANSWER, hits, "no_answer", "",
             retrieval_ms=retrieval_ms, total_ms=_elapsed(total_started),
         )
         result["trace"] = trace
@@ -96,11 +98,12 @@ def answer_question(
         answer, mode, error = generator.extractive_answer(question, hits), "extractive", ""
 
     result = _result(
-        query_id, answer, hits, mode, error,
+        query_id, question, answer, hits, mode, error,
         retrieval_ms=retrieval_ms, llm_ms=llm_ms, total_ms=_elapsed(total_started),
     )
     result["trace"] = trace
     result["trace_text"] = agent.describe_trace(trace)
+    result["search_question"] = search_question
     # The phrasing that produced the accepted evidence. The UI centres the source
     # snippet on it, so the cited clause is what the reader sees first.
     winning = next((step for step in trace if step.get("level", 0) >= 2), None)
@@ -115,6 +118,7 @@ def _elapsed(started: float) -> int:
 
 def _result(
     query_id: str,
+    question: str,
     answer: str,
     hits: list[dict],
     mode: str,
@@ -125,6 +129,7 @@ def _result(
 ) -> dict:
     return {
         "query_id": query_id,
+        "question": question,
         "answer": answer,
         "mode": mode,
         "error": error,
@@ -143,6 +148,7 @@ def _result(
 def _log_row(query_id: str, question: str, result: dict, best_distance: float) -> dict:
     return {
         "query_id": query_id,
+        "question": question,
         "question": question,
         "answer_mode": result["mode"],
         "num_sources": len(result["sources"]),

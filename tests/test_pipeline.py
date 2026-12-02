@@ -188,3 +188,22 @@ def test_a_refusal_in_words_is_not_counted_as_an_answer(monkeypatch):
     )
     result = pipeline.answer_question("what is the trademark fee for a small enterprise")
     assert result["mode"] == "no_answer"
+
+
+def test_retrieval_uses_the_resolved_followup(monkeypatch):
+    """The search query is expanded; the model is still asked the user's own words."""
+    _no_log(monkeypatch)
+    seen = {}
+
+    def collect(question, top_k=None, use_llm=True):
+        seen["search"] = question
+        return _stub_evidence(True)(question, top_k=top_k, use_llm=use_llm)
+
+    monkeypatch.setattr(pipeline.agent, "collect_evidence", collect)
+    monkeypatch.setattr(pipeline.generator, "llm_available", lambda: False)
+
+    history = [{"role": "user", "content": "can I patent software"}]
+    result = pipeline.answer_question("what about algorithms?", history=history)
+
+    assert "algorithm" in seen["search"].lower()
+    assert result["question"] == "what about algorithms?"

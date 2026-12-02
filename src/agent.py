@@ -131,6 +131,49 @@ def key_terms(question: str, limit: int = 6) -> list[str]:
     return seen[:limit]
 
 
+_FOLLOWUP_STARTS = (
+    "and ", "also ", "what about", "how about", "why ", "does it", "do they",
+    "is it", "can it", "then ", "what if", "and what", "ok ", "okay ",
+)
+
+
+def is_followup(question: str, history: list[dict] | None) -> bool:
+    """True for a short question that only makes sense after the previous turn."""
+    if not history:
+        return False
+    text = (question or "").strip().lower()
+    if not text:
+        return False
+    words = text.split()
+    return text.startswith(_FOLLOWUP_STARTS) or len(words) <= 4
+
+
+def resolve_followup(question: str, history: list[dict] | None) -> str:
+    """Turn a follow-up into a standalone search query.
+
+    Retrieval sees only the question text, so "what about software?" would search for four
+    useless words. The previous user turn carries the topic; this appends its key terms,
+    de-duplicated, so the search has something to match.
+    """
+    if not is_followup(question, history):
+        return question
+
+    previous = next(
+        (turn.get("content", "") for turn in reversed(history or []) if turn.get("role") == "user"),
+        "",
+    )
+    topic = key_terms(previous, limit=5)
+    if not topic:
+        return question
+
+    words = question.split()
+    seen = {w.lower().strip("?.,") for w in words}
+    extra = [term for term in topic if term.lower() not in seen]
+    if not extra:
+        return question
+    return f"{question.rstrip()} {' '.join(extra)}"
+
+
 def statutory_terms(question: str) -> list[str]:
     """Statutory phrasings for the words the user actually used."""
     words = set(re.findall(r"[a-zA-Z][a-zA-Z-]+", question.lower()))

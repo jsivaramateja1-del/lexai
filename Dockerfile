@@ -28,8 +28,18 @@ RUN pip install --upgrade pip \
 COPY . .
 
 # Bake the model and the index into the image.
-RUN python -c "from src.embedder import embedding_dimension as d; print('model ready, dims =', d())" \
-    && python -m scripts.ingest --reset
+RUN python -c "from src.embedder import embedding_dimension as d; print('model ready, dims =', d())"
+
+# Build the index only if the image does not already carry a committed one.
+RUN python - <<'EOF'
+from src import retriever
+if retriever.stats()["chunks"] == 0:
+    from src.config import DATA_DIR
+    from src.ingestor import ingest_folder
+    print("no committed index - building one now")
+    retriever.add_chunks(ingest_folder(DATA_DIR))
+print("index ready:", retriever.stats()["chunks"], "chunks")
+EOF
 
 EXPOSE 8501
 

@@ -61,6 +61,7 @@ data/documents/*.pdf
 | `docs/DASHBOARD.md` | Power BI build steps, measures and the five visuals |
 | `docs/DEPLOY.md` | Streamlit Community Cloud deployment, secrets and its limits |
 | `docs/DEPLOY_RENDER.md` | Docker deployment on Render: blueprint, memory budget, why not Vercel |
+| `docs/SUBMIT.md` | The submission checklist: exact deploy fields, secrets to paste, three verification checks |
 | `Dockerfile` · `render.yaml` | A container image with the model and index baked in, plus the Render blueprint |
 | `docs/final-deck.html` | The 12-slide submission deck (open in a browser; downloads to PPTX or PDF) |
 | `docs/DEMO_SCRIPT.md` | Two-and-a-half-minute demo video script with narration and fallbacks |
@@ -101,7 +102,7 @@ python -m scripts.check_all      # everything: tests, system drive, retrieval pr
 Or individually:
 
 ```bash
-pytest -q
+python -m pytest tests -q   # dev deps: pip install -r requirements-dev.txt
 python tests/smoke_check.py
 python tests/selfdrive.py        # whole system, real PDF, 41 checks
 python -m scripts.run_eval       # 39-question evaluation, free in quote mode

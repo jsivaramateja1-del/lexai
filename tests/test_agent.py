@@ -184,3 +184,27 @@ def test_glossary_covers_the_words_users_actually_type():
     for question, expected in cases.items():
         terms = " ".join(agent.statutory_terms(question))
         assert expected in terms, f"{question!r} did not map to {expected!r} (got {terms!r})"
+
+
+def test_a_followup_inherits_the_topic_of_the_previous_turn():
+    history = [{"role": "user", "content": "can I patent software in India"},
+               {"role": "assistant", "content": "Section 3(k) excludes a computer programme per se."}]
+    resolved = agent.resolve_followup("what about algorithms?", history)
+    assert resolved != "what about algorithms?"
+    assert "algorithm" in resolved.lower()
+
+
+def test_a_standalone_question_is_left_alone():
+    history = [{"role": "user", "content": "how long does a trade mark last"}]
+    question = "what are the grounds for refusal of registration"
+    assert agent.resolve_followup(question, history) == question
+
+
+def test_no_history_means_no_rewrite():
+    assert agent.resolve_followup("and what about that", None) == "and what about that"
+
+
+def test_followup_does_not_duplicate_words_already_present():
+    history = [{"role": "user", "content": "can I patent software"}]
+    resolved = agent.resolve_followup("what about software", history)
+    assert resolved.lower().count("software") == 1

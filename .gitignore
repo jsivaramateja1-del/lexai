@@ -1,8 +1,10 @@
 # Secrets - never commit
 .env
 
-# Vector store is a build artefact: regenerate it with `python -m scripts.ingest`
-chroma_db/
+# The vector store IS committed on purpose: it is a few megabytes and it lets a host
+# start with 629 chunks already indexed instead of embedding them at boot.
+# Regenerate with: python -m scripts.ingest --reset
+# (If you would rather not commit it, add `chroma_db/` back and the app rebuilds at boot.)
 
 # Query logs contain real user questions; keep local until you anonymise them
 analytics/queries.csv
