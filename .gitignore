@@ -28,3 +28,6 @@ Thumbs.db
 
 # Streamlit Cloud secrets (never commit)
 .streamlit/secrets.toml
+
+# Convenience script for the local machine, not part of the project
+activate.bat
