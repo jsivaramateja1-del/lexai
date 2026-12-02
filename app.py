@@ -26,6 +26,10 @@ from src.config import (
     TOP_K,
 )
 from src.logger import set_feedback
+
+# Shown in the header. If the running app does not display this string, the host is
+# serving an older commit and no other debugging is worth doing.
+BUILD = "v2 · 2026-12-02 · sidebar-about"
 from src.pipeline import answer_question
 
 st.set_page_config(
@@ -199,6 +203,8 @@ def header() -> None:
         """,
         unsafe_allow_html=True,
     )
+
+    st.caption(f"build {BUILD}")
 
     try:
         chunks = retriever.stats()["chunks"]
