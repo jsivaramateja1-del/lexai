@@ -17,8 +17,6 @@ the Copyright Act, rules, fee schedules and examination guidelines. General-purp
 answer such questions fluently and sometimes wrongly. In a legal context, a confident wrong
 answer is worse than no answer.
 
-![Architecture: offline indexing on top, the per-question pipeline below](docs/architecture.png)
-
 ## The approach
 
 Retrieval-Augmented Generation (RAG): the model never answers from memory. It answers from
@@ -39,7 +37,7 @@ data/documents/*.pdf
       v
    src/pipeline.py            relevance guard, orchestration, logging
       v
-   app.py (Streamlit)  +  landing/ (HTML/CSS/JS)  +  analytics/queries.csv -> Power BI
+   app.py (Streamlit)  +  analytics/queries.csv -> Power BI
 ```
 
 ## Project layout
@@ -60,17 +58,9 @@ data/documents/*.pdf
 | `scripts/run_eval.py` | Run the evaluation set and report retrieval, refusal and citation rates |
 | `scripts/export_dashboard.py` | Turn the query log into dashboard-ready data with derived columns |
 | `scripts/check_all.py` | One command: unit tests, system drive and a retrieval probe |
-| `docs/DASHBOARD.md` | Power BI build steps, measures and the five visuals |
-| `docs/DEPLOY.md` | Streamlit Community Cloud deployment, secrets and its limits |
-| `docs/DEPLOY_RENDER.md` | Docker deployment on Render: blueprint, memory budget, why not Vercel |
-| `docs/SUBMIT.md` | The submission checklist: exact deploy fields, secrets to paste, three verification checks |
 | `Dockerfile` · `render.yaml` | A container image with the model and index baked in, plus the Render blueprint |
-| `docs/final-deck.html` | The 12-slide submission deck (open in a browser; downloads to PPTX or PDF) |
-| `docs/DEMO_SCRIPT.md` | Two-and-a-half-minute demo video script with narration and fallbacks |
-| `docs/RESULTS.md` | Every measured figure in one place, with the command that produces it |
 | `eval/questions.json` | Ground truth: questions with expected pages |
 | `tests/` | Unit tests for the AI-free parts (cleaning, chunking) |
-| `landing/` | Responsive landing page with basic SEO |
 | `notes/` | Learning notes and code walkthrough |
 
 ## Setup
@@ -155,7 +145,7 @@ Real numbers from the current build, one statute (Patents Act, 1970, as amended 
 | Citations present | 100% of answered questions |
 | Refusal on off-topic questions | 3 of 5 |
 
-Full figures, the threshold sweep and what is *not* measured are in `docs/RESULTS.md`.
+Full figures, the threshold sweep and what is *not* measured are printed by `python -m scripts.run_eval`.
 
 Chunks are cut at clause, sentence or word boundaries, never mid-word: an exact phrase like
 "computer programme per se" is the legal meaning, so a split inside it destroys the evidence.
