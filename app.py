@@ -29,7 +29,7 @@ from src.logger import set_feedback
 
 # Shown in the header. If the running app does not display this string, the host is
 # serving an older commit and no other debugging is worth doing.
-BUILD = "v2 · 2026-12-02 · sidebar-about"
+BUILD = "v3 · 2026-12-02 · about-in-main"
 from src.pipeline import answer_question
 
 st.set_page_config(
@@ -264,27 +264,6 @@ def sidebar() -> None:
             st.rerun()
 
         st.write("")
-        st.header("About this project")
-        with st.expander("What it is, and how it works"):
-            st.markdown(
-                "**The problem.** Indian IP law sits in long, dense statutes. A general chatbot "
-                "answers fluently from memory and sometimes invents a section number — and a wrong "
-                "legal answer looks exactly like a right one.\n\n"
-                "**What this does.** It searches two Acts, retrieves the passages that match your "
-                "question, and answers using only those, citing the document and page for every "
-                "claim. If the documents do not cover the question, it refuses instead of guessing.\n\n"
-                "**How.** Clean and chunk the PDFs, embed them locally, search by meaning *and* by "
-                "exact statutory wording, grade the evidence as strong, provisional or reject, then "
-                "answer — or refuse before any model call. When the evidence is weak it rephrases "
-                "and searches again, up to four times, showing every attempt."
-            )
-            st.markdown(
-                "**Corpus**\n"
-                "- Patents Act, 1970 — 69 pages, as amended to 01-08-2024\n"
-                "- Trade Marks Act, 1999 — 51 pages, as published by IP India"
-            )
-
-        st.write("")
         st.header("How it answers")
         st.markdown(
             "<p class='lex-note'>Retrieval runs first. If the best passage is further than "
@@ -440,6 +419,25 @@ def main() -> None:
         st.warning(
             "No documents indexed yet. Put PDFs in `data/documents/` and run "
             "`python -m scripts.ingest --reset`."
+        )
+
+    with st.expander("About this project — what it does and how it works"):
+        st.markdown(
+            "**The problem.** Indian IP law sits in long, dense statutes. A general chatbot answers "
+            "fluently from memory and sometimes invents a section number — and a wrong legal answer "
+            "looks exactly like a right one.\n\n"
+            "**What this does.** It searches two Acts, retrieves the passages that match your question, "
+            "and answers using only those, citing the document and page for every claim. If the "
+            "documents do not cover the question, it refuses instead of guessing.\n\n"
+            "**How it works.** Clean and chunk the PDFs, embed them locally, search by meaning *and* "
+            "by exact statutory wording, grade the evidence as strong, provisional or reject, then "
+            "answer — or refuse before any model call. When the evidence is weak it rephrases and "
+            "searches again, up to four times, and shows every attempt under *How the agent searched*."
+        )
+        st.markdown(
+            "**Corpus:** Patents Act, 1970 (69 pages, as amended to 01-08-2024) and Trade Marks Act, "
+            "1999 (51 pages, as published by IP India). Questions outside these two Acts are refused "
+            "by design. General information, not legal advice."
         )
 
     if not st.session_state.messages:
