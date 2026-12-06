@@ -76,14 +76,39 @@ def coverage(sentence: str, evidence_text: str) -> float:
     return len(claimed & evidence) / len(claimed)
 
 
-def evaluate_one(result: dict) -> dict:
+_PAGE_CACHE: dict[str, list[str]] = {}
+
+
+def page_text(source: str, page: int) -> str:
+    """Full text of a page in the corpus, cached per document.
+
+    The model cites a page; the retrieved passage is only a window of it. Judging a claim
+    against the window alone marks true statements unsupported whenever the model read the
+    rest of the page.
+    """
+    import pymupdf
+
+    from src.config import DATA_DIR
+
+    if source not in _PAGE_CACHE:
+        path = Path(DATA_DIR) / source
+        _PAGE_CACHE[source] = [p.get_text() for p in pymupdf.open(path)] if path.exists() else []
+    pages = _PAGE_CACHE[source]
+    return pages[page - 1] if 0 < page <= len(pages) else ""
+
+
+def evaluate_one(result: dict, use_full_page: bool = True) -> dict:
     """Score one pipeline result: sentence-level support and the worst sentence."""
     answer = result.get("answer", "")
     by_page = {hit["page"]: hit["text"] for hit in result.get("passages", [])}
+    source = next((hit.get("source", "") for hit in result.get("passages", [])), "")
     scored = []
     for sentence in sentences(answer):
         pages = cited_pages(sentence, answer)
-        evidence = " ".join(by_page.get(page, "") for page in pages)
+        if use_full_page and source:
+            evidence = " ".join(page_text(source, page) for page in pages)
+        else:
+            evidence = " ".join(by_page.get(page, "") for page in pages)
         value = coverage(sentence, evidence) if evidence else 0.0
         scored.append({"sentence": sentence, "pages": pages, "coverage": round(value, 3),
                        "supported": value >= SUPPORT_THRESHOLD})

@@ -52,3 +52,30 @@ def test_evaluate_one_flags_the_unsupported_sentence():
     assert scored["sentences"] == 2
     assert scored["supported"] == 1
     assert scored["worst"]["coverage"] < 0.5
+
+
+def test_evidence_comes_from_the_whole_cited_page(tmp_path, monkeypatch):
+    """A claim supported elsewhere on the cited page must not be marked unsupported."""
+    import scripts.faithfulness as faith
+    from src import config
+
+    # a two-page fake corpus
+    import pymupdf
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((72, 72), "Term of patent: twenty years from the date of filing.")
+    path = tmp_path / "fake.pdf"
+    doc.save(path)
+    doc.close()
+
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    faith._PAGE_CACHE.clear()
+
+    result = {
+        "answer": "A patent lasts twenty years from the date of filing [p.1].",
+        "passages": [{"page": 1, "source": "fake.pdf",
+                      "text": "unrelated text from the retrieved window"}],
+    }
+    scored = faith.evaluate_one(result)
+    assert scored["supported"] == 1
+    assert scored["rate"] == 1.0
