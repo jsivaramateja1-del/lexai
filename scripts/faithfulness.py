@@ -1,0 +1,157 @@
+"""Measure faithfulness: is each claim in an answer supported by the passage it cites?
+
+    python -m scripts.faithfulness            # 39 questions, ~₹1 of API calls
+    python -m scripts.faithfulness --limit 8  # quick sample
+
+Citation *presence* is cheap to measure and says almost nothing: a model can cite page 10 and then
+write something page 10 does not say. This script checks the harder property. For every sentence in
+an answer, it collects the pages cited in that sentence, looks up those passages, and asks what
+fraction of the sentence's content words actually appear in them.
+
+    coverage >= 0.50  -> supported
+    coverage <  0.50  -> unsupported (the sentence claims more than its citation contains)
+
+It is a lexical proxy, not an entailment model. It catches invented specifics — numbers, section
+numbers, defined terms — and it will not catch a fluent paraphrase that inverts the meaning. Say
+that when you report the number.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import re
+import statistics
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+OUT = ROOT / "eval" / "faithfulness.csv"
+SUPPORT_THRESHOLD = 0.5
+
+STOPWORDS = {
+    "the", "a", "an", "of", "to", "in", "is", "are", "was", "were", "and", "or", "for", "on",
+    "that", "this", "these", "those", "it", "its", "as", "by", "with", "from", "at", "be",
+    "been", "being", "which", "who", "whom", "what", "when", "where", "how", "not", "no",
+    "may", "can", "will", "shall", "must", "would", "could", "should", "if", "then", "than",
+    "also", "such", "any", "all", "under", "over", "into", "about", "their", "there", "they",
+}
+
+_CITATION = re.compile(r"p\.\s?(\d+)")
+_SENTENCE = re.compile(r"(?<=[.!?])\s+")
+
+
+def sentences(answer: str) -> list[str]:
+    """Split an answer into sentences, keeping the citation brackets.
+
+    The brackets are how a sentence declares which page supports it, so they stay; they are
+    removed later when the sentence's own words are compared with the evidence.
+    """
+    parts = [part.strip() for part in _SENTENCE.split(answer or "") if part.strip()]
+    return [part for part in parts if len(part.split()) >= 4]
+
+
+def cited_pages(sentence: str, original_answer: str) -> list[int]:
+    """Pages cited in this sentence; falls back to the whole answer's citations."""
+    pages = [int(match) for match in _CITATION.findall(sentence)]
+    if pages:
+        return sorted(set(pages))
+    return sorted({int(match) for match in _CITATION.findall(original_answer)})
+
+
+def content_words(text: str) -> set[str]:
+    words = re.findall(r"[a-zA-Z][a-zA-Z\-]{2,}", (text or "").lower())
+    return {word for word in words if word not in STOPWORDS}
+
+
+def coverage(sentence: str, evidence_text: str) -> float:
+    """Fraction of the sentence's content words that appear in the cited evidence."""
+    claimed = content_words(re.sub(r"\[[^\]]*\]", " ", sentence))
+    if not claimed:
+        return 1.0
+    evidence = content_words(evidence_text)
+    return len(claimed & evidence) / len(claimed)
+
+
+def evaluate_one(result: dict) -> dict:
+    """Score one pipeline result: sentence-level support and the worst sentence."""
+    answer = result.get("answer", "")
+    by_page = {hit["page"]: hit["text"] for hit in result.get("passages", [])}
+    scored = []
+    for sentence in sentences(answer):
+        pages = cited_pages(sentence, answer)
+        evidence = " ".join(by_page.get(page, "") for page in pages)
+        value = coverage(sentence, evidence) if evidence else 0.0
+        scored.append({"sentence": sentence, "pages": pages, "coverage": round(value, 3),
+                       "supported": value >= SUPPORT_THRESHOLD})
+    if not scored:
+        return {"sentences": 0, "supported": 0, "rate": None, "worst": None}
+    supported = sum(1 for row in scored if row["supported"])
+    worst = min(scored, key=lambda row: row["coverage"])
+    return {"sentences": len(scored), "supported": supported,
+            "rate": supported / len(scored), "worst": worst}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Measure answer faithfulness against cited passages")
+    parser.add_argument("--limit", type=int, default=0, help="only the first N answerable questions")
+    parser.add_argument("--threshold", type=float, default=SUPPORT_THRESHOLD)
+    args = parser.parse_args()
+
+    from src import config
+    from src.pipeline import answer_question
+
+    if not config.LLM_ENABLED:
+        sys.exit(
+            "Faithfulness needs real answers, so LLM_ENABLED must be true and an API key must be set.\n"
+            "Quote mode returns the passages themselves, which would score 100% by construction."
+        )
+
+    questions = json.loads((ROOT / "eval" / "questions.json").read_text(encoding="utf-8"))["questions"]
+    answerable = [row for row in questions if row.get("answerable")]
+    if args.limit:
+        answerable = answerable[: args.limit]
+
+    rows, rates = [], []
+    for item in answerable:
+        result = answer_question(item["question"])
+        if result["mode"] == "no_answer":
+            rows.append({"id": item["id"], "question": item["question"], "sentences": 0,
+                         "supported": 0, "rate": "", "worst_coverage": "", "worst_sentence": "",
+                         "note": "refused"})
+            print(f"{item['id']}  refused")
+            continue
+        scored = evaluate_one(result)
+        rows.append({
+            "id": item["id"], "question": item["question"],
+            "sentences": scored["sentences"], "supported": scored["supported"],
+            "rate": round(scored["rate"], 3) if scored["rate"] is not None else "",
+            "worst_coverage": scored["worst"]["coverage"] if scored["worst"] else "",
+            "worst_sentence": (scored["worst"]["sentence"][:120] if scored["worst"] else ""),
+            "note": "",
+        })
+        if scored["rate"] is not None:
+            rates.append(scored["rate"])
+        print(f"{item['id']}  {scored['supported']}/{scored['sentences']} sentences supported")
+
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    with OUT.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(rows)
+
+    print("\n" + "=" * 54)
+    if rates:
+        print(f"questions scored        {len(rates)}")
+        print(f"mean sentence support   {100 * statistics.mean(rates):.1f}%")
+        print(f"median                  {100 * statistics.median(rates):.1f}%")
+        print(f"fully supported answers {sum(1 for r in rates if r == 1.0)}/{len(rates)}")
+    print(f"per-sentence detail     {OUT.relative_to(ROOT)}")
+    print("lexical proxy: catches invented specifics, not inverted meaning")
+
+
+if __name__ == "__main__":
+    main()

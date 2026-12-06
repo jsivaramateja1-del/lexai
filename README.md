@@ -58,6 +58,8 @@ data/documents/*.pdf
 | `scripts/run_eval.py` | Run the evaluation set and report retrieval, refusal and citation rates |
 | `scripts/export_dashboard.py` | Turn the query log into dashboard-ready data with derived columns |
 | `scripts/check_all.py` | One command: unit tests, system drive and a retrieval probe |
+| `scripts/build_dashboard_html.py` | Writes a self-contained dashboard HTML from the logs (no Power BI needed) |
+| `scripts/faithfulness.py` | Measures whether each sentence is supported by the passage it cites |
 | `Dockerfile` · `render.yaml` | A container image with the model and index baked in, plus the Render blueprint |
 | `eval/questions.json` | Ground truth: questions with expected pages |
 | `tests/` | Unit tests for the AI-free parts (cleaning, chunking) |
