@@ -146,6 +146,7 @@ Real numbers from the current build, one statute (Patents Act, 1970, as amended 
 | Top-1 correct | 44.1% — several questions have three valid pages |
 | Citations present | 100% of answered questions |
 | Refusal on off-topic questions | 3 of 5 |
+| Faithfulness | 84.1% mean sentence support; 17 of 29 answers fully supported |
 
 Full figures, the threshold sweep and what is *not* measured are printed by `python -m scripts.run_eval`.
 
