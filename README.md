@@ -1,7 +1,17 @@
 # LexAI
 
-**Live application: <https://audi-lex-ai.streamlit.app>** · source: [github.com/jsivaramateja1-del/lexai](https://github.com/jsivaramateja1-del/lexai)
-> Developed for CDS208 problem statement #4 — IP-SAKTI Sahayak.
+**Project title:** LexAI — a source-cited answer assistant for Indian intellectual property law
+**Problem statement:** #4, IP-SAKTI Sahayak (CDS208 Emerging Tools and Applications)
+**Student:** Jogiparthi Venkata Audi Siva Rama Teja · **Roll / PRN:** 250200278
+**Team:** solo project (written approval obtained)
+**Live application:** <https://audi-lex-ai.streamlit.app>
+
+**Individual contribution (all of it, as a solo submission):** requirements analysis and problem
+selection; corpus sourcing and version control of the statutes; the ingestion and chunking pipeline;
+embedding and vector storage; hybrid retrieval with rank fusion; the three-level relevance guard; the
+bounded agentic retry loop; prompt design and the citation contract; the Streamlit interface and its
+theme system; the query log and analytics; the 39-question evaluation, the threshold sweep and the
+faithfulness measurement; 78 unit tests and a 41-check system drive; documentation and deployment.
 
 A source-cited AI assistant for Indian intellectual property information. Ask a question in
 plain language; the assistant retrieves the relevant passages from official IP documents and
@@ -9,6 +19,23 @@ answers **only** from them, citing the document name and page.
 
 > **General information, not legal advice.** This prototype retrieves and quotes public
 > documents. For a specific case, consult a registered patent or trademark agent.
+
+## Quick start (5 minutes, from a fresh clone)
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows;  source .venv/bin/activate  on macOS/Linux
+pip install -r requirements.txt
+copy .env.example .env           # then paste your Sarvam API key into .env
+python -m scripts.ingest --reset # builds the index from data/documents (about 60 s)
+streamlit run app.py
+```
+
+The index and both statutes ship with this repository, so `ingest` is only needed after changing
+documents or the embedding model. With no API key the app still runs, in quote mode: it returns the
+retrieved passages instead of a written answer.
+
+Verify the installation in one command: `python -m scripts.check_all`
 
 ## The problem
 

@@ -1,0 +1,67 @@
+LexAI — how to run this project locally
+Jogiparthi Venkata Audi Siva Rama Teja · PRN 250200278
+CDS208 Emerging Tools and Applications · problem statement #4 (IP-SAKTI Sahayak)
+
+WHAT THIS IS
+  A source-cited question-answering website for Indian patent and trademark law. It answers only
+  from two official Acts and shows the document and page for every claim. If the Acts do not cover
+  the question, it refuses.
+
+LIVE VERSION (nothing to install)
+  https://audi-lex-ai.streamlit.app
+
+REQUIREMENTS
+  Python 3.11 or 3.12 (3.13+ may not have wheels for torch)
+  About 3 GB of free disk space for the model and dependencies
+  Internet access for the first run (to download the embedding model)
+
+STEPS
+  1. Open a terminal in this folder (the one containing app.py).
+
+  2. Create and activate a virtual environment.
+       Windows:        python -m venv .venv
+                       .venv\Scripts\activate
+       macOS / Linux:  python3 -m venv .venv
+                       source .venv/bin/activate
+
+  3. Install the dependencies.
+       pip install -r requirements.txt
+
+  4. Add your API key.
+       Windows:        copy .env.example .env
+       macOS / Linux:  cp .env.example .env
+     Open .env and set SARVAM_API_KEY to your key from https://dashboard.sarvam.ai
+     Without a key the app still runs: it returns the retrieved passages instead of a written
+     answer ("quote mode"), which is enough to see retrieval and citations working.
+
+  5. (Optional) Rebuild the index. It ships prebuilt, so skip this unless you changed a document.
+       python -m scripts.ingest --reset
+
+  6. Start the website.
+       streamlit run app.py
+     Your browser opens http://localhost:8501
+
+CHECKS
+  python -m pytest tests -q       78 unit tests
+  python tests/selfdrive.py       41 checks against the real documents and the real index
+  python -m scripts.check_all     both of the above plus a live retrieval probe
+
+THINGS TO TRY
+  "can I patent software"                          answers with Section 3(k), page 10
+  "how long does a trade mark registration last"    answers from the Trade Marks Act
+  "what is the trademark fee for a small enterprise" refuses: fees are in the Rules, not the Act
+
+TROUBLESHOOTING
+  "python is not recognised"      use py -3.12 -m venv .venv instead of python -m venv
+  venv has bin/ but no Scripts/   you are in Git Bash; use PowerShell or cmd
+  App shows 0 chunks indexed      run: python -m scripts.ingest --reset
+  Answers are passages, not text  no API key found; check .env and restart
+  Everything is refused           MAX_DISTANCE is too strict; it should be 0.40 in .env
+
+DOCUMENTS IN THIS FOLDER
+  data/documents/     the two Acts, plus SOURCES.md recording each version and URL
+  eval/questions.json the 39-question evaluation set
+  eval/results.csv    the measured results for those questions
+
+DISCLAIMER
+  General information extracted from public documents. Not legal advice.
