@@ -32,6 +32,23 @@ sys.path.insert(0, str(ROOT))
 OUT = ROOT / "eval" / "faithfulness.csv"
 SUPPORT_THRESHOLD = 0.5
 
+# Sentences that talk about the documents rather than about the law. The prompt explicitly
+# allows a caveat ("if a part of the question has no support, say so in your own sentence") and
+# requires a fixed refusal sentence, so these make no claim that can be faithful or unfaithful.
+# Scoring them as unsupported penalised the system for correct behaviour: every disclaimer
+# scored 0.00 to 0.25 by construction.
+_DISCLAIMER = re.compile(
+    r"(provided documents do not|passages? (?:do|does) not|do(?:es)? not cover"
+    r"|not covered by (?:these|the|those)|cannot answer|can only answer from"
+    r"|no support in the|documents are silent|not addressed (?:in|by) the (?:documents|passages)"
+    r"|does not (?:define|address|state))",
+    re.IGNORECASE,
+)
+
+
+def is_disclaimer(sentence: str) -> bool:
+    return bool(_DISCLAIMER.search(sentence or ""))
+
 STOPWORDS = {
     "the", "a", "an", "of", "to", "in", "is", "are", "was", "were", "and", "or", "for", "on",
     "that", "this", "these", "those", "it", "its", "as", "by", "with", "from", "at", "be",
@@ -150,7 +167,11 @@ def evaluate_one(result: dict, use_full_page: bool = True) -> dict:
     by_page = {hit["page"]: hit["text"] for hit in result.get("passages", [])}
     source = next((hit.get("source", "") for hit in result.get("passages", [])), "")
     scored = []
+    disclaimers = 0
     for sentence in sentences(answer):
+        if is_disclaimer(sentence):
+            disclaimers += 1
+            continue
         refs = cited_refs(sentence, answer, default_doc=source)
         pages = [page for _, page in refs]
         if use_full_page and source:
@@ -161,11 +182,13 @@ def evaluate_one(result: dict, use_full_page: bool = True) -> dict:
         scored.append({"sentence": sentence, "pages": pages, "coverage": round(value, 3),
                        "supported": value >= SUPPORT_THRESHOLD})
     if not scored:
-        return {"sentences": 0, "supported": 0, "rate": None, "worst": None}
+        return {"sentences": 0, "supported": 0, "rate": None, "worst": None,
+                "disclaimers": disclaimers}
     supported = sum(1 for row in scored if row["supported"])
     worst = min(scored, key=lambda row: row["coverage"])
     return {"sentences": len(scored), "supported": supported,
-            "rate": supported / len(scored), "worst": worst}
+            "rate": supported / len(scored), "worst": worst,
+            "disclaimers": disclaimers}
 
 
 def main() -> None:
@@ -194,7 +217,7 @@ def main() -> None:
         if result["mode"] == "no_answer":
             rows.append({"id": item["id"], "question": item["question"], "sentences": 0,
                          "supported": 0, "rate": "", "worst_coverage": "", "worst_sentence": "",
-                         "note": "refused"})
+                         "disclaimers_excluded": 0, "note": "refused"})
             print(f"{item['id']}  refused")
             continue
         scored = evaluate_one(result)
@@ -204,6 +227,7 @@ def main() -> None:
             "rate": round(scored["rate"], 3) if scored["rate"] is not None else "",
             "worst_coverage": scored["worst"]["coverage"] if scored["worst"] else "",
             "worst_sentence": (scored["worst"]["sentence"][:120] if scored["worst"] else ""),
+            "disclaimers_excluded": scored.get("disclaimers", 0),
             "note": "",
         })
         if scored["rate"] is not None:
@@ -222,6 +246,9 @@ def main() -> None:
         print(f"mean sentence support   {100 * statistics.mean(rates):.1f}%")
         print(f"median                  {100 * statistics.median(rates):.1f}%")
         print(f"fully supported answers {sum(1 for r in rates if r == 1.0)}/{len(rates)}")
+    excluded = sum(row.get("disclaimers_excluded", 0) or 0 for row in rows)
+    if excluded:
+        print(f"disclaimers set aside   {excluded} (no claim about the law)")
     print(f"per-sentence detail     {OUT.relative_to(ROOT)}")
     print("lexical proxy: catches invented specifics, not inverted meaning")
 
