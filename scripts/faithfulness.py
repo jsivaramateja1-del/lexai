@@ -87,9 +87,27 @@ def cited_refs(sentence: str, original_answer: str,
     return sorted(set(refs))
 
 
+def _stem(word: str) -> str:
+    """Crude suffix stripping, applied to both sides so the comparison stays symmetric.
+
+    A lexical proxy that treats "registered", "registration" and "registers" as three
+    unrelated words marks true statements unsupported. This is not lemmatisation; it only
+    removes the endings that differ between a statute's noun and a question's verb.
+    """
+    for suffix in ("ations", "ation", "ings", "ing", "ies", "ied", "ers", "er", "ed", "es", "s"):
+        if word.endswith(suffix) and len(word) - len(suffix) >= 4:
+            word = word[: -len(suffix)]
+            break
+    # "registration" reduces to "registr" while "registered" reduces to "regist"; dropping the
+    # final r after a t makes the noun and the verb converge without touching ordinary words.
+    if word.endswith("tr") and len(word) > 5:
+        word = word[:-1]
+    return word
+
+
 def content_words(text: str) -> set[str]:
     words = re.findall(r"[a-zA-Z][a-zA-Z\-]{2,}", (text or "").lower())
-    return {word for word in words if word not in STOPWORDS}
+    return {_stem(word) for word in words if word not in STOPWORDS}
 
 
 def coverage(sentence: str, evidence_text: str) -> float:
@@ -119,7 +137,11 @@ def page_text(source: str, page: int) -> str:
         path = Path(DATA_DIR) / source
         _PAGE_CACHE[source] = [p.get_text() for p in pymupdf.open(path)] if path.exists() else []
     pages = _PAGE_CACHE[source]
-    return pages[page - 1] if 0 < page <= len(pages) else ""
+    raw = pages[page - 1] if 0 < page <= len(pages) else ""
+    # PDF text breaks words across lines ("collec-\ntive") and uses curly quotes; both
+    # make a correct sentence look unsupported.
+    raw = re.sub(r"-\s*\n\s*", "", raw)
+    return raw.replace("\u2019", "'").replace("\u201c", '"').replace("\u201d", '"')
 
 
 def evaluate_one(result: dict, use_full_page: bool = True) -> dict:
