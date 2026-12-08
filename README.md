@@ -3,7 +3,8 @@
 **Project title:** LexAI — a source-cited answer assistant for Indian intellectual property law
 **Problem statement:** #4, IP-SAKTI Sahayak (CDS208 Emerging Tools and Applications)
 **Student:** Jogiparthi Venkata Audi Siva Rama Teja · **Roll / PRN:** 250200278
-**Team:** solo project (written approval obtained)
+**Course:** CDS208 Emerging Tools and Applications · **Repository:** <https://github.com/jsivaramateja1-del/lexai>
+**Team:** solo project (approved by the course instructor)
 **Live application:** <https://audi-lex-ai.streamlit.app>
 
 **Individual contribution (all of it, as a solo submission):** requirements analysis and problem
@@ -22,20 +23,42 @@ answers **only** from them, citing the document name and page.
 
 ## Quick start (5 minutes, from a fresh clone)
 
-```bash
+```powershell
+# Windows, PowerShell
 python -m venv .venv
-.venv\Scripts\activate          # Windows;  source .venv/bin/activate  on macOS/Linux
+.venv\Scripts\Activate.ps1        # cmd.exe: .venv\Scripts\activate.bat
 pip install -r requirements.txt
-copy .env.example .env           # then paste your Sarvam API key into .env
-python -m scripts.ingest --reset # builds the index from data/documents (about 60 s)
+Copy-Item .env.example .env        # then paste your Sarvam API key into .env
 streamlit run app.py
 ```
 
-The index and both statutes ship with this repository, so `ingest` is only needed after changing
-documents or the embedding model. With no API key the app still runs, in quote mode: it returns the
-retrieved passages instead of a written answer.
+```bash
+# macOS / Linux
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env               # then paste your Sarvam API key into .env
+streamlit run app.py
+```
 
-Verify the installation in one command: `python -m scripts.check_all`
+Open <http://localhost:8501>. The index and both statutes ship with this repository, so
+`python -m scripts.ingest --reset` is only needed after changing a document or the embedding model.
+
+Without an API key the app still runs, in **quote mode**: it returns the retrieved passages instead
+of a written answer, which is enough to see retrieval and citations working.
+
+Verify the installation in one command (unit tests additionally need
+`pip install -r requirements-dev.txt`):
+
+```
+python -m scripts.check_all
+```
+
+If PowerShell refuses to run the activation script, allow it for this session only:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+```
 
 ## The problem
 
@@ -64,7 +87,7 @@ data/documents/*.pdf
       v
    src/pipeline.py            relevance guard, orchestration, logging
       v
-   app.py (Streamlit)  +  analytics/queries.csv -> Power BI
+   app.py (Streamlit)  +  analytics/queries.csv -> dashboard (HTML or Power BI)
 ```
 
 ## Project layout
@@ -90,7 +113,6 @@ data/documents/*.pdf
 | `Dockerfile` · `render.yaml` | A container image with the model and index baked in, plus the Render blueprint |
 | `eval/questions.json` | Ground truth: questions with expected pages |
 | `tests/` | Unit tests for the AI-free parts (cleaning, chunking) |
-| `notes/` | Learning notes and code walkthrough |
 
 ## Setup
 
@@ -125,7 +147,7 @@ Or individually:
 ```bash
 python -m pytest tests -q   # dev deps: pip install -r requirements-dev.txt
 python tests/smoke_check.py
-python tests/selfdrive.py        # whole system, real PDF, 41 checks
+python tests/selfdrive.py        # whole system, real PDFs, 43 checks
 python -m scripts.run_eval       # 39-question evaluation, free in quote mode
 python -m scripts.run_eval --llm # same, with the model (~2 paise per question)
 ```
@@ -150,38 +172,45 @@ Only public documents, each recorded with its source URL and the date it was dow
 | --- | --- | --- | --- |
 | The Patents Act, 1970 (as amended to 01-08-2024) | 69 | 358 | indexed |
 | The Trade Marks Act, 1999 | 51 | 271 | indexed |
-| The Copyright Act, 1957 (as amended) | — | — | to be added |
-| IP office examination guidelines | — | — | to be added |
+| The Copyright Act, 1957 (as amended) | — | — | not indexed |
+| IP office examination guidelines | — | — | not indexed |
 
 Amendments matter: an answer grounded in a superseded text is still wrong. Each document's
 version and download date will be recorded in `data/documents/SOURCES.md`.
 
 ## Measured results
 
-Real numbers from the current build, one statute (Patents Act, 1970, as amended to 01-08-2024):
+Real numbers from the current build — two statutes, 120 pages:
 
 | Measure | Value |
 | --- | --- |
 | Pages extracted | 120 (two statutes) |
 | Chunks indexed | 629 (900 characters, 150 overlap, page-scoped, word-aligned) |
 | Embedding model | paraphrase-multilingual-MiniLM-L12-v2, local, 384 dimensions |
-| Rebuild time | ~22 s |
-| Refusal threshold | cosine distance 0.40, chosen by sweeping a 39-question evaluation set |
-| Unit tests | 66 passing, plus a smoke check and a 41-check system test drive |
-| Cost per answered question | roughly 2 paise at introductory Sarvam pricing |
+| Rebuild time | 30–60 s on a laptop CPU |
+| Refusal threshold | cosine distance 0.40 in `.env.example`; the deployment uses 0.35 for stricter refusal |
+| Unit tests | 78 passing, plus a smoke check and a 43-check system test drive |
 | Retrieval hit@5 | 79.4% on 34 answerable questions |
 | Top-1 correct | 44.1% — several questions have three valid pages |
-| Citations present | 100% of answered questions |
+| Citations present | 100% of answered questions (quote mode) |
+| Refusal accuracy | 66.7% — 23 of 34 answerable answered, 3 of 5 off-topic refused |
 | Refusal on off-topic questions | 3 of 5 |
-| Faithfulness | 84.1% mean sentence support; 17 of 29 answers fully supported |
+| Faithfulness | 84.1% mean sentence support, 17 of 29 fully supported (local run, `python -m scripts.faithfulness`) |
 
-Full figures, the threshold sweep and what is *not* measured are printed by `python -m scripts.run_eval`.
+Full figures, including what is *not* measured, are printed by `python -m scripts.run_eval`, and
+per-question detail is committed in `eval/results.csv`. Re-measure any figure with:
+
+```bash
+python -m scripts.run_eval            # retrieval, refusal, citations, latency
+python -m scripts.faithfulness        # sentence-level support (needs the API key)
+```
 
 Chunks are cut at clause, sentence or word boundaries, never mid-word: an exact phrase like
 "computer programme per se" is the legal meaning, so a split inside it destroys the evidence.
 A forward-progress guard keeps overlapping splits from emitting ever-shorter fragments.
 
-A chunk-size experiment (450/80, 900/150, 1400/200 against four fixed questions) chose the
+Chunk size was chosen by experiment rather than by default — 450/80, 900/150 and 1400/200 were
+compared against fixed questions, and the
 900/150 setting: it was the only configuration that returned the correct page for both
 answerable questions. The highest similarity score in that experiment belonged to a wrong
 answer, which is why scores are used to rank candidates, never to certify them.
@@ -195,7 +224,7 @@ returned — otherwise the set would only measure agreement with itself.
 
 ```bash
 python -m scripts.run_eval          # quote mode: free, no API calls
-python -m scripts.run_eval --llm    # real answers, roughly 2 paise per question
+python -m scripts.run_eval --llm    # real answers, uses the API key
 ```
 
 It reports four separate numbers, because they fail for different reasons:
@@ -288,8 +317,14 @@ to install.
 
 ## Status
 
-Working end to end on one statute: ingestion, retrieval, agentic retry, grounded answers with
-page-level citations, refusal, Streamlit UI, landing page and query logging. Remaining: a 20-30
-question evaluation set, two more statutes, and the Power BI dashboard.
+Working end to end on two statutes (Patents Act 1970, Trade Marks Act 1999 — 120 pages, 629 chunks):
+ingestion, hybrid retrieval, the three-level relevance guard, the bounded agentic retry loop,
+grounded answers with page-level citations, refusal, the Streamlit interface, query logging, a
+dashboard builder and a 39-question evaluation with a faithfulness measurement. Deployed at
+<https://audi-lex-ai.streamlit.app>.
+
+Not done, and stated as such: the Copyright Act and the IP office guidelines are not indexed, so
+questions about them are refused; faithfulness is a lexical proxy rather than an entailment model;
+and there is no authentication, so anyone with the URL can use the deployment.
 
 Built for CDS208 problem statement #4 at Sai University.

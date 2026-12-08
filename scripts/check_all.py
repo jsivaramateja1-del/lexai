@@ -39,6 +39,19 @@ def run(label: str, args: list[str], timeout: int = 600) -> None:
     RESULTS.append((label, completed.returncode == 0, "" if completed.returncode == 0 else "failed"))
 
 
+def run_unit_tests() -> None:
+    """Unit tests need the dev requirements; skip with a clear message if pytest is absent."""
+    print("\n── unit tests " + "─" * 43)
+    import importlib.util
+    if importlib.util.find_spec("pytest") is None:
+        print("   skipped: pytest not installed (pip install -r requirements-dev.txt)")
+        RESULTS.append(("unit tests", None, "skipped — dev dependencies not installed"))
+        return
+    code = subprocess.call([sys.executable, "-m", "pytest", "tests", "-q"])
+    RESULTS.append(("unit tests", code == 0, "pytest tests -q"))
+    print("   PASS" if code == 0 else "   FAIL")
+
+
 def probe() -> None:
     """Ask one question the corpus must answer, and one it must refuse."""
     print("\n── retrieval probe " + "─" * 40)
@@ -63,7 +76,7 @@ def probe() -> None:
         return
 
     answerable = answer_question("can I patent software")
-    refused = answer_question("what is the trademark fee for a small enterprise")
+    refused = answer_question("how long does copyright last in India")
 
     ok_answer = answerable["mode"] != "no_answer"
     pages = [hit["page"] for hit in answerable["passages"]]
@@ -85,15 +98,16 @@ def probe() -> None:
 
 
 def main() -> None:
-    run("unit tests", ["-m", "pytest", "tests", "-q"])
+    run_unit_tests()
     run("system test drive", ["tests/selfdrive.py"])
     probe()
 
     print("\n" + "=" * 62)
     failed = 0
     for label, ok, detail in RESULTS:
-        print(f"{'PASS' if ok else 'FAIL'}  {label}" + (f" — {detail}" if detail else ""))
-        failed += 0 if ok else 1
+        status = "SKIP" if ok is None else ("PASS" if ok else "FAIL")
+        print(f"{status}  {label}" + (f" — {detail}" if detail else ""))
+        failed += 0 if ok is not False else 1
     print("=" * 62)
 
     if failed:

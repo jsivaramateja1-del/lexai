@@ -3,7 +3,8 @@
 This is the ONLY file that knows which model provider we use. Swapping Sarvam
 for another provider means editing this file and nothing else.
 
-IMPORTANT: the URL, model name and request shape below are placeholders.
+The URL, model name and request shape below were verified against the live API on
+2026-12-02: a chat-completions request with Bearer auth returns a cited answer.
 Confirm them in the official Sarvam API docs, then set them in .env:
     SARVAM_API_URL=...
     SARVAM_MODEL=...

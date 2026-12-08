@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import csv
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from src.config import ANALYTICS_DIR, QUERY_LOG
 
@@ -47,7 +48,8 @@ def log_query(record: dict) -> str:
     row = {field: "" for field in FIELDS}
     row.update({k: v for k, v in record.items() if k in FIELDS})
     row["query_id"] = query_id
-    row["timestamp_ist"] = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+    ist = ZoneInfo("Asia/Kolkata")
+    row["timestamp_ist"] = datetime.now(ist).isoformat(timespec="seconds")
     with QUERY_LOG.open("a", newline="", encoding="utf-8") as handle:
         csv.DictWriter(handle, fieldnames=FIELDS).writerow(row)
     return query_id

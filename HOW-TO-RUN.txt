@@ -19,16 +19,21 @@ STEPS
   1. Open a terminal in this folder (the one containing app.py).
 
   2. Create and activate a virtual environment.
-       Windows:        python -m venv .venv
-                       .venv\Scripts\activate
-       macOS / Linux:  python3 -m venv .venv
-                       source .venv/bin/activate
+       Windows PowerShell:  python -m venv .venv
+                            .venv\Scripts\Activate.ps1
+       Windows cmd.exe:     python -m venv .venv
+                            .venv\Scripts\activate.bat
+       macOS / Linux:       python3 -m venv .venv
+                            source .venv/bin/activate
+
+     If PowerShell refuses to run the script, allow it for this session only:
+       Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
   3. Install the dependencies.
        pip install -r requirements.txt
 
   4. Add your API key.
-       Windows:        copy .env.example .env
+       Windows:        Copy-Item .env.example .env
        macOS / Linux:  cp .env.example .env
      Open .env and set SARVAM_API_KEY to your key from https://dashboard.sarvam.ai
      Without a key the app still runs: it returns the retrieved passages instead of a written
@@ -39,24 +44,28 @@ STEPS
 
   6. Start the website.
        streamlit run app.py
-     Your browser opens http://localhost:8501
+     Open http://localhost:8501 in a browser (Streamlit runs headless, so it may not open
+     automatically).
 
 CHECKS
-  python -m pytest tests -q       78 unit tests
-  python tests/selfdrive.py       41 checks against the real documents and the real index
-  python -m scripts.check_all     both of the above plus a live retrieval probe
+  python -m scripts.check_all     unit tests, system checks and a live retrieval probe
+  python -m pytest tests -q       78 unit tests (needs: pip install -r requirements-dev.txt)
+  python tests/selfdrive.py       43 checks: real PDFs, all answer modes, logging, app render
 
 THINGS TO TRY
   "can I patent software"                          answers with Section 3(k), page 10
   "how long does a trade mark registration last"    answers from the Trade Marks Act
+  "how long does copyright last in India"           refuses: the Copyright Act is not indexed
   "what is the trademark fee for a small enterprise" refuses: fees are in the Rules, not the Act
 
 TROUBLESHOOTING
-  "python is not recognised"      use py -3.12 -m venv .venv instead of python -m venv
-  venv has bin/ but no Scripts/   you are in Git Bash; use PowerShell or cmd
-  App shows 0 chunks indexed      run: python -m scripts.ingest --reset
-  Answers are passages, not text  no API key found; check .env and restart
-  Everything is refused           MAX_DISTANCE is too strict; it should be 0.40 in .env
+  "python is not recognised"        use py -3.12 -m venv .venv instead of python -m venv
+  "running scripts is disabled"     Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+  venv has bin/ but no Scripts/     you are in Git Bash; use PowerShell or cmd
+  App shows 0 chunks indexed        run: python -m scripts.ingest --reset
+  Answers are passages, not text    no API key found; check .env, then restart the app
+  Everything is refused             MAX_DISTANCE is too strict; set it to 0.40 in .env
+  First answer takes a minute       the embedding model is loading; later answers are fast
 
 DOCUMENTS IN THIS FOLDER
   data/documents/     the two Acts, plus SOURCES.md recording each version and URL

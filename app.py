@@ -13,6 +13,9 @@ install. Run with:  streamlit run app.py
 
 from __future__ import annotations
 
+# Shown in the header; identifies the running build at a glance.
+BUILD = "2026-12-08"
+
 import streamlit as st
 
 from src import agent, hybrid, retriever
@@ -26,10 +29,6 @@ from src.config import (
     TOP_K,
 )
 from src.logger import set_feedback
-
-# Shown in the header. If the running app does not display this string, the host is
-# serving an older commit and no other debugging is worth doing.
-BUILD = "v3 · 2026-12-02 · about-in-main"
 from src.pipeline import answer_question
 
 st.set_page_config(
@@ -250,7 +249,7 @@ def sidebar() -> None:
                 f"""
                 <div class="stat"><span>Chunks indexed</span><b>{info['chunks']}</b></div>
                 <div class="stat"><span>Collection</span><b>{info['collection']}</b></div>
-                <div class="stat"><span>Model</span><b>{SARVAM_MODEL or 'not set'}</b></div>
+                <div class="stat"><span>Answer model</span><b>{SARVAM_MODEL or 'not set'}</b></div>
                 <div class="stat"><span>Answer mode</span><b>{'LLM' if LLM_ENABLED else 'quote'}</b></div>
                 """,
                 unsafe_allow_html=True,
@@ -339,7 +338,7 @@ def suggestions() -> None:
         "What is not patentable?",
         "Can I patent software?",
         "What counts as an invention?",
-        "How long does a patent last?",
+        "What rights does a patent give me?",
     ]
     columns = st.columns(2)
     for index, example in enumerate(examples):
@@ -447,7 +446,7 @@ def main() -> None:
         render_message(message)
 
     pending = st.session_state.pop("pending", None)
-    typed = st.chat_input("Ask about patents, trademarks or copyright …")
+    typed = st.chat_input("Ask about patents or trade marks …")
     question = pending or typed
     if question:
         run(question)

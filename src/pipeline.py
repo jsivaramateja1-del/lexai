@@ -149,7 +149,6 @@ def _log_row(query_id: str, question: str, result: dict, best_distance: float) -
     return {
         "query_id": query_id,
         "question": question,
-        "question": question,
         "answer_mode": result["mode"],
         "num_sources": len(result["sources"]),
         "sources": " | ".join(f"{s['source']} p.{s['page']}" for s in result["sources"]),

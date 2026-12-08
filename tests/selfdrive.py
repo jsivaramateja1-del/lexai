@@ -71,7 +71,7 @@ logger.ANALYTICS_DIR = config.ANALYTICS_DIR
 
 # Thresholds first: the agent's behaviour depends on them, so set them the way the
 # project's .env does before testing any decision logic.
-config.MAX_DISTANCE = 0.35
+# use whatever config ships, so the drive tests the real threshold
 config.STRONG_DISTANCE = 0.28
 
 # ------------------------------------------------------------------ 1. chunking
