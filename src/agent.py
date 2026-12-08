@@ -90,6 +90,22 @@ GLOSSARY: dict[str, tuple[str, ...]] = {
     "right": ("exclusive right",),
     "certification": ("certification trade mark",),
     "publication": ("publication of application",),
+    # --- additions: phrasings measured as retrieval misses (see README "known limits")
+    "rights from patent": ("exclusive right to make use exercise",),
+    "government use": ("use of inventions for purposes of government",),
+    "anticipation": ("anticipation by previous publication",),
+    "prior art": ("anticipation by previous publication",),
+    "cancel patent": ("revocation of patents",),
+    "invalidate patent": ("revocation of patents",),
+    "renew patent": ("renewal of patents",),
+    "patent fee": ("fees payable under this act",),
+    "copy my work": ("exclusive right to reproduce",),
+    "copyright software": ("literary work computer programme",),
+    "infringe": ("infringement of patent",),
+    "register trademark": ("application for registration of trade mark",),
+    "trademark dispute": ("rectification of register",),
+    "oppose trademark": ("opposition to registration",),
+
     "published": ("publication of application",),
     "publish": ("publication of application",),
     "invention": ("invention means",),
@@ -177,11 +193,27 @@ def resolve_followup(question: str, history: list[dict] | None) -> str:
 
 
 def statutory_terms(question: str) -> list[str]:
-    """Statutory phrasings for the words the user actually used."""
-    words = set(re.findall(r"[a-zA-Z][a-zA-Z-]+", question.lower()))
+    """Statutory phrasings for the words the user actually used.
+
+    Keys are matched two ways: single words are looked up per token, and keys containing a
+    space are matched as substrings of the normalised question, so "government use" and
+    "rights from patent" can map to a section name the way a single word does.
+    """
+    normalised = " ".join((question or "").lower().split())
+    words = set(re.findall(r"[a-zA-Z][a-zA-Z-]+", normalised))
+    # Multi-word keys are matched against a copy with articles removed, so "cancel patent"
+    # matches "can I cancel a patent" and "register trademark" matches "register a trademark".
+    squashed = re.sub(r"\b(a|an|the)\b\s*", "", normalised)
+
     phrases: list[str] = []
-    for word in words:
-        for phrase in GLOSSARY.get(word, ()):
+    for key, mappings in GLOSSARY.items():
+        if " " in key:
+            matched = key in squashed
+        else:
+            matched = key in words
+        if not matched:
+            continue
+        for phrase in mappings:
             if phrase not in phrases:
                 phrases.append(phrase)
     return phrases

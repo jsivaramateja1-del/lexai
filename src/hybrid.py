@@ -143,6 +143,27 @@ def fuse(vector_hits: list[dict], keyword_hits: list[dict], k: int = 60) -> list
     return fused
 
 
+# Two-word phrases that are a section's own name. Verbatim containment of one of these is
+# decisive evidence, so they bypass the three-word rule that otherwise keeps ordinary
+# vocabulary ("trade mark", "renewal fee") from promoting half the statute.
+STATUTORY_BIGRAMS = {
+    "compulsory licence",
+    "compulsory license",
+    "passing off",
+    "prior art",
+    "patent agent",
+    "patent office",
+    "collective mark",
+    "convention application",
+    "divisional application",
+    "anticipation by previous publication",
+}
+
+
+def is_statutory_bigram(phrase: str) -> bool:
+    return " ".join((phrase or "").lower().split()) in STATUTORY_BIGRAMS
+
+
 def prefer_exact_phrase(fused: list[dict], query: str, min_words: int = 3) -> list[dict]:
     """Float chunks that contain the query verbatim to the top, order preserved.
 
@@ -152,7 +173,7 @@ def prefer_exact_phrase(fused: list[dict], query: str, min_words: int = 3) -> li
     of its own. Short queries are skipped: "trade mark" would match everywhere.
     """
     needle = " ".join(query.lower().split())
-    if len(needle.split()) < min_words:
+    if len(needle.split()) < min_words and not is_statutory_bigram(needle):
         return fused
     exact = [item for item in fused if needle in " ".join(item.get("text", "").lower().split())]
     if not exact:
@@ -244,7 +265,9 @@ def accept_level(
             # Short phrasing ("trade mark", "renewal fee") is ordinary vocabulary
             # and appears across the whole statute. Only specific, multi-word
             # phrasing is decisive.
-            if len(needle.split()) >= 3 and needle in haystack:
+            words_in_needle = len(needle.split())
+            decisive = words_in_needle >= 3 or is_statutory_bigram(needle)
+            if decisive and needle in haystack:
                 return 2
 
     distance = hit.get("distance")

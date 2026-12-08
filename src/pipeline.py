@@ -46,7 +46,8 @@ def answer_question(
         question = question[:MAX_QUESTION_CHARS].rsplit(" ", 1)[0] + " …"
     query_id = new_query_id()
     if not question:
-        return _result(query_id, question, "Please type a question.", [], "error", "empty question")
+        return _result(query_id, question, "Please type a question.", [], "error", "empty question",
+                       confidence="none")
 
     total_started = time.perf_counter()
 
@@ -68,6 +69,7 @@ def answer_question(
             query_id, question, NO_ANSWER, hits, "no_answer", "",
             retrieval_ms=retrieval_ms, total_ms=_elapsed(total_started),
             strong=bool(evidence.get("strong")),
+            confidence="none",
         )
         lowered = question.lower()
         for topic, explanation in OUT_OF_SCOPE.items():
@@ -123,6 +125,7 @@ def answer_question(
         query_id, question, answer, hits, mode, error,
         retrieval_ms=retrieval_ms, llm_ms=llm_ms, total_ms=_elapsed(total_started),
         strong=bool(evidence.get("strong")),
+        confidence="high" if evidence.get("strong") else "low",
     )
     result["trace"] = trace
     result["trace_text"] = agent.describe_trace(trace)
@@ -150,11 +153,16 @@ def _result(
     llm_ms: int = 0,
     total_ms: int = 0,
     strong: bool = False,
+    confidence: str = "high",
 ) -> dict:
     return {
         "query_id": query_id,
         "question": question,
         "strong": bool(strong),
+        # "high" when the evidence was strong, "low" when the answer rests on a provisional
+        # match. The UI can use this to show a low-confidence marker instead of presenting a
+        # borderline answer as if it were certain.
+        "confidence": confidence,
         "answer": answer,
         "mode": mode,
         "error": error,
