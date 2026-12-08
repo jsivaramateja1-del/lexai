@@ -370,11 +370,29 @@ def suggestions() -> None:
             st.rerun()
 
 
-AVATARS = {"user": "🧑", "assistant": "§"}
+# Streamlit treats a non-emoji string as an image path: "§" raised
+# FileNotFoundError -> MediaFileStorageError on the deployed app.
+AVATARS = {"user": "🧑", "assistant": "⚖️"}
+
+
+def avatar(role: str):
+    """A valid emoji for this role, or None.
+
+    Streamlit treats any non-emoji string as an image path: passing "§" raised
+    FileNotFoundError -> MediaFileStorageError and took the whole app down in production.
+    This returns None rather than risk that, so a bad value degrades to the default icon.
+    """
+    value = AVATARS.get(role)
+    try:
+        from streamlit.string_util import is_emoji
+
+        return value if value and is_emoji(value) else None
+    except Exception:                                            # noqa: BLE001
+        return None
 
 
 def render_message(message: dict) -> None:
-    with st.chat_message(message["role"], avatar=AVATARS.get(message["role"])):
+    with st.chat_message(message["role"], avatar=avatar(message["role"])):
         st.markdown(message["content"])
         if message.get("sources"):
             source_cards(message["passages"], message.get("question", ""),
@@ -385,10 +403,10 @@ def render_message(message: dict) -> None:
 
 def run(question: str) -> None:
     st.session_state.messages.append({"role": "user", "content": question})
-    with st.chat_message("user", avatar=AVATARS["user"]):
+    with st.chat_message("user", avatar=avatar("user")):
         st.markdown(question)
 
-    with st.chat_message("assistant", avatar=AVATARS["assistant"]):
+    with st.chat_message("assistant", avatar=avatar("assistant")):
         with st.spinner("Searching the documents …"):
             try:
                 result = answer_question(question, history=st.session_state.messages[:-1])
