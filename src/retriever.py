@@ -8,9 +8,18 @@ from __future__ import annotations
 
 from functools import lru_cache
 
-from src.config import CHROMA_DIR, COLLECTION_NAME, HYBRID_ENABLED, TOP_K
+from src.config import (
+    CANDIDATE_POOL,
+    CHROMA_DIR,
+    COLLECTION_NAME,
+    HEADING_RANKER,
+    HYBRID_ENABLED,
+    RERANKER,
+    TOP_K,
+)
 from src.embedder import embed_query, embed_texts
 from src.ingestor import Chunk
+from src.reranker import rerank
 
 
 @lru_cache(maxsize=1)
@@ -45,9 +54,6 @@ def add_chunks(chunks: list[Chunk], batch_size: int = 64) -> int:
             ],
         )
     return len(chunks)
-
-
-from src.reranker import rerank
 
 
 def search(question: str, top_k: int = TOP_K, hybrid: bool | None = None) -> list[dict]:
