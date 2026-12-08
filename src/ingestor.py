@@ -106,7 +106,7 @@ def _tail(text: str, overlap: int) -> str:
     If the window contains no space — which happens when the room left for the overlap is
     small — the overlap is dropped rather than carried. A fragment like "pulsory licences"
     at the start of a chunk corrupts the phrase that carries the legal meaning, and 68 of
-    629 chunks were starting that way before this rule.
+    chunks were starting that way before this rule (measured: 68 of 629).
     """
     if overlap <= 0 or not text:
         return ""

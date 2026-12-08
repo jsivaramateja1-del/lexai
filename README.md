@@ -185,7 +185,7 @@ Real numbers from the current build — two statutes, 120 pages:
 | Measure | Value |
 | --- | --- |
 | Pages extracted | 120 (two statutes) |
-| Chunks indexed | 629 (900 characters, 150 overlap, page-scoped, word-aligned) |
+| Chunks indexed | 628 (900 characters, 150 overlap, page-scoped, word-aligned) |
 | Embedding model | paraphrase-multilingual-MiniLM-L12-v2, local, 384 dimensions |
 | Rebuild time | 30–60 s on a laptop CPU |
 | Refusal threshold | cosine distance 0.40 in `.env.example`; the deployment uses 0.35 for stricter refusal |
@@ -317,7 +317,7 @@ to install.
 
 ## Status
 
-Working end to end on two statutes (Patents Act 1970, Trade Marks Act 1999 — 120 pages, 629 chunks):
+Working end to end on two statutes (Patents Act 1970, Trade Marks Act 1999 — 120 pages, 628 chunks):
 ingestion, hybrid retrieval, the three-level relevance guard, the bounded agentic retry loop,
 grounded answers with page-level citations, refusal, the Streamlit interface, query logging, a
 dashboard builder and a 39-question evaluation with a faithfulness measurement. Deployed at
