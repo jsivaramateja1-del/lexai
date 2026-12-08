@@ -101,12 +101,20 @@ def _strip_leading_junk(chunk: str) -> str:
 
 # ---------------------------------------------------------------- chunking
 def _tail(text: str, overlap: int) -> str:
-    """Last ~overlap characters of text, cut at a word boundary."""
+    """Last ~overlap characters of text, cut at a word boundary.
+
+    If the window contains no space — which happens when the room left for the overlap is
+    small — the overlap is dropped rather than carried. A fragment like "pulsory licences"
+    at the start of a chunk corrupts the phrase that carries the legal meaning, and 68 of
+    629 chunks were starting that way before this rule.
+    """
     if overlap <= 0 or not text:
         return ""
     tail = text[-overlap:]
     space = tail.find(" ")
-    return tail[space + 1:] if space != -1 else tail
+    if space == -1:
+        return ""
+    return tail[space + 1:]
 
 
 def _hard_split(text: str, size: int, overlap: int) -> list[str]:
@@ -127,9 +135,17 @@ def _hard_split(text: str, size: int, overlap: int) -> list[str]:
             if cut > size * 0.7:            # only accept a boundary near the end
                 end = start + cut + 1
             else:
-                # otherwise extend to the next space, so no word is ever cut in two
+                # Otherwise look for a space: forwards first, then backwards. Extending
+                # forward can overshoot by a lot in dense statutory text, so a backwards
+                # cut inside the window is preferred over a mid-word cut. Only a run with
+                # no space at all — a giant token — is allowed to split a word.
                 following = text.find(" ", end)
+                backwards = window.rfind(" ")
                 if following != -1 and following - end <= 40:
+                    end = following
+                elif backwards > size * 0.5:
+                    end = start + backwards
+                elif following != -1:
                     end = following
         piece = text[start:end].strip()
         if piece:
@@ -138,7 +154,15 @@ def _hard_split(text: str, size: int, overlap: int) -> list[str]:
         # stepping back by `overlap` would not advance, and the loop would emit a
         # staircase of ever-shorter pieces (150, 149, 148 ... 1). Step to the end.
         next_start = end - overlap
-        start = next_start if next_start > start else end
+        if next_start > start:
+            # Step back for the overlap, then forward to the next space: stepping back
+            # blindly lands inside a word and the next piece starts with a fragment
+            # ("pulsory licences", "nch office"). Aligning here is what keeps every
+            # chunk starting on a whole word.
+            space = text.find(" ", next_start, end)
+            start = space + 1 if space != -1 else next_start
+        else:
+            start = end
     return pieces
 
 

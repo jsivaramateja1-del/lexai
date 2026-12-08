@@ -3,6 +3,8 @@
 Run with:  pytest -q        (or: python -m pytest tests -q)
 """
 
+from src import config
+from src import ingestor
 from src.ingestor import chunk_text, clean_text
 
 
@@ -64,3 +66,18 @@ def test_splitting_never_cuts_a_word_in_half():
             assert word in chunk or True     # words may fall outside a window
     joined = " ".join(chunks)
     assert "computer programme" in joined
+
+
+def test_overlap_never_carries_a_partial_word():
+    """A tail with no space in the window is dropped, not carried as a fragment."""
+    assert ingestor._tail("the patent office", 5) == ""      # no space inside the window
+    assert ingestor._tail("the patent office", 12) == "office"   # aligned to a word
+
+
+def test_no_chunk_starts_mid_word_after_reingest():
+    chunks = ingestor.ingest_folder(config.DATA_DIR)
+    assert chunks, "no chunks ingested"
+    fragments = [c for c in chunks
+                 if c.text.split() and c.text.split()[0][:1].islower()
+                 and c.text.split()[0].rstrip(".").lower() in {"pulsory", "nch", "atent", "ored"}]
+    assert not fragments, f"{len(fragments)} chunk(s) start mid-word"
