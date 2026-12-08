@@ -1,0 +1,185 @@
+{
+  "document": "held-out evaluation set, written before tuning and not used to choose any change",
+  "documents": [
+    "Patents_Act_1970.pdf",
+    "Trade_Marks_Act_1999.pdf"
+  ],
+  "questions": [
+    {
+      "id": "H01",
+      "question": "What is a secrecy direction?",
+      "answerable": true,
+      "expected_pages": [
+        25,
+        26
+      ],
+      "source": "Patents_Act_1970.pdf",
+      "note": "s.35 secrecy directions; TOC pages 2 and 65 excluded"
+    },
+    {
+      "id": "H02",
+      "question": "Can the Controller correct a clerical error in a patent?",
+      "answerable": true,
+      "expected_pages": [
+        40
+      ],
+      "source": "Patents_Act_1970.pdf",
+      "note": "s.78 clerical errors"
+    },
+    {
+      "id": "H03",
+      "question": "What is the term of a patent of addition?",
+      "answerable": true,
+      "expected_pages": [
+        30,
+        31
+      ],
+      "source": "Patents_Act_1970.pdf",
+      "note": "s.55 patent of addition"
+    },
+    {
+      "id": "H04",
+      "question": "What happens when a patent is surrendered?",
+      "answerable": true,
+      "expected_pages": [
+        34
+      ],
+      "source": "Patents_Act_1970.pdf",
+      "note": "s.63 surrender of patents"
+    },
+    {
+      "id": "H05",
+      "question": "What is the power of the Controller to revoke a patent?",
+      "answerable": true,
+      "expected_pages": [
+        43
+      ],
+      "source": "Patents_Act_1970.pdf",
+      "note": "s.64 revocation"
+    },
+    {
+      "id": "H06",
+      "question": "What is an associated trade mark?",
+      "answerable": true,
+      "expected_pages": [
+        20
+      ],
+      "source": "Trade_Marks_Act_1999.pdf",
+      "note": "s.16 associated trade marks"
+    },
+    {
+      "id": "H07",
+      "question": "What is a defensive trade mark?",
+      "answerable": true,
+      "expected_pages": [
+        51
+      ],
+      "source": "Trade_Marks_Act_1999.pdf",
+      "note": "s.47 defensive registration"
+    },
+    {
+      "id": "H08",
+      "question": "How long do I have to file a notice of opposition?",
+      "answerable": true,
+      "expected_pages": [
+        12,
+        13
+      ],
+      "source": "Trade_Marks_Act_1999.pdf",
+      "note": "s.21 opposition; TOC pages 29 and 46 excluded"
+    },
+    {
+      "id": "H09",
+      "question": "Can a trade mark be removed for non-use?",
+      "answerable": true,
+      "expected_pages": [
+        22
+      ],
+      "source": "Trade_Marks_Act_1999.pdf",
+      "note": "s.47 removal for non-use"
+    },
+    {
+      "id": "H10",
+      "question": "What is the duration of a trade mark registration?",
+      "answerable": true,
+      "expected_pages": [
+        13
+      ],
+      "source": "Trade_Marks_Act_1999.pdf",
+      "note": "s.25 ten years"
+    },
+    {
+      "id": "H11",
+      "question": "Who may be registered as a registered user?",
+      "answerable": true,
+      "expected_pages": [
+        14
+      ],
+      "source": "Trade_Marks_Act_1999.pdf",
+      "note": "s.49 registered users"
+    },
+    {
+      "id": "H12",
+      "question": "What is the effect of registration on the exclusive right to use?",
+      "answerable": true,
+      "expected_pages": [
+        14
+      ],
+      "source": "Trade_Marks_Act_1999.pdf",
+      "note": "s.28 exclusive right"
+    },
+    {
+      "id": "H13",
+      "question": "What is the register of trade marks?",
+      "answerable": true,
+      "expected_pages": [
+        6
+      ],
+      "source": "Trade_Marks_Act_1999.pdf",
+      "note": "s.6 register; TOC pages 3 and 49 excluded"
+    },
+    {
+      "id": "H14",
+      "question": "What is rectification of the register?",
+      "answerable": true,
+      "expected_pages": [
+        35,
+        42
+      ],
+      "source": "Trade_Marks_Act_1999.pdf",
+      "note": "s.57 rectification"
+    },
+    {
+      "id": "H15",
+      "question": "What is the penalty under the Companies Act for late filing?",
+      "answerable": false,
+      "expected_pages": [],
+      "source": "Trade_Marks_Act_1999.pdf",
+      "note": "company law, outside the corpus"
+    },
+    {
+      "id": "H16",
+      "question": "How do I file a GST return?",
+      "answerable": false,
+      "expected_pages": [],
+      "source": "Patents_Act_1970.pdf",
+      "note": "tax procedure, outside the corpus"
+    },
+    {
+      "id": "H17",
+      "question": "What is a limited liability partnership?",
+      "answerable": false,
+      "expected_pages": [],
+      "source": "Trade_Marks_Act_1999.pdf",
+      "note": "business law, outside the corpus"
+    },
+    {
+      "id": "H18",
+      "question": "Who is the Registrar of Companies in Tamil Nadu?",
+      "answerable": false,
+      "expected_pages": [],
+      "source": "Trade_Marks_Act_1999.pdf",
+      "note": "an office holder, outside the corpus"
+    }
+  ]
+}

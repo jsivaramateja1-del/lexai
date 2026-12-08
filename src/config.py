@@ -67,6 +67,15 @@ LEXICAL_ACCEPT = os.getenv("LEXICAL_ACCEPT", "true").lower() == "true"
 MAX_ATTEMPTS = int(os.getenv("MAX_ATTEMPTS", "4"))
 
 # Cosine distance above which we refuse to answer ("not in the knowledge base").
+# --- retrieval experiments, all default OFF so shipped behaviour is unchanged ---
+# A third ranker over section headings. Requires re-ingesting so chunks carry section metadata.
+HEADING_RANKER = os.getenv("HEADING_RANKER", "false").lower() == "true"
+# Candidates fetched from each ranker before fusion. 0 keeps the current 3 * TOP_K.
+CANDIDATE_POOL = int(os.getenv("CANDIDATE_POOL", "0"))
+# Cross-encoder reranking of the fused candidates. Small model, falls back silently if absent.
+RERANKER = os.getenv("RERANKER", "false").lower() == "true"
+RERANKER_MODEL = os.getenv("RERANKER_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
+
 MAX_DISTANCE = float(os.getenv("MAX_DISTANCE", "0.40"))
 
 # A match this close stops the agent immediately. Between STRONG_DISTANCE and

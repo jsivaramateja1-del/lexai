@@ -1,0 +1,247 @@
+{
+  "document": "second held-out set, written before any tuning and not used to choose changes",
+  "documents": [
+    "Patents_Act_1970.pdf",
+    "Trade_Marks_Act_1999.pdf"
+  ],
+  "questions": [
+    {
+      "id": "X01",
+      "question": "What must I declare about foreign patent applications?",
+      "answerable": true,
+      "expected_pages": [
+        11
+      ],
+      "source": "Patents_Act_1970.pdf",
+      "note": "s.8 Information and undertaking regarding foreign applications, p.11"
+    },
+    {
+      "id": "X02",
+      "question": "What is the priority date of a claim?",
+      "answerable": true,
+      "expected_pages": [
+        13
+      ],
+      "source": "Patents_Act_1970.pdf",
+      "note": "s.11 Priority dates of claims of a complete specification, p.13"
+    },
+    {
+      "id": "X03",
+      "question": "When can the Controller order division of a patent application?",
+      "answerable": true,
+      "expected_pages": [
+        17
+      ],
+      "source": "Patents_Act_1970.pdf",
+      "note": "s.16 Power of Controller to make orders respecting division, p.17"
+    },
+    {
+      "id": "X04",
+      "question": "Can I apply for a patent outside India without permission?",
+      "answerable": true,
+      "expected_pages": [
+        26
+      ],
+      "source": "Patents_Act_1970.pdf",
+      "note": "s.39 Residents not to apply outside India without prior permission, p.26"
+    },
+    {
+      "id": "X05",
+      "question": "What are the rights of co-owners of a patent?",
+      "answerable": true,
+      "expected_pages": [
+        29
+      ],
+      "source": "Patents_Act_1970.pdf",
+      "note": "s.50 Rights of co-owners of patents, p.29"
+    },
+    {
+      "id": "X06",
+      "question": "Must the assignment of a patent be registered?",
+      "answerable": true,
+      "expected_pages": [
+        37
+      ],
+      "source": "Patents_Act_1970.pdf",
+      "note": "s.69 Registration of assignments and transmissions, p.37"
+    },
+    {
+      "id": "X07",
+      "question": "What is a special compulsory licence for export of patented medicines?",
+      "answerable": true,
+      "expected_pages": [
+        45
+      ],
+      "source": "Patents_Act_1970.pdf",
+      "note": "s.92 Special provision for compulsory licences on notifications, p.45"
+    },
+    {
+      "id": "X08",
+      "question": "Can I ask the court to declare that I am not infringing a patent?",
+      "answerable": true,
+      "expected_pages": [
+        50
+      ],
+      "source": "Patents_Act_1970.pdf",
+      "note": "s.105 Power of court to make declaration as to non-infringement, p.50"
+    },
+    {
+      "id": "X09",
+      "question": "What is a convention country?",
+      "answerable": true,
+      "expected_pages": [
+        58
+      ],
+      "source": "Patents_Act_1970.pdf",
+      "note": "s.133 Convention countries, p.58"
+    },
+    {
+      "id": "X10",
+      "question": "Are restrictive conditions in a patent licence void?",
+      "answerable": true,
+      "expected_pages": [
+        61
+      ],
+      "source": "Patents_Act_1970.pdf",
+      "note": "s.140 Avoidance of certain restrictive conditions, p.61"
+    },
+    {
+      "id": "X11",
+      "question": "What is a false trade description?",
+      "answerable": true,
+      "expected_pages": [
+        36,
+        37
+      ],
+      "source": "Trade_Marks_Act_1999.pdf",
+      "note": "s.103; TOC page 42 excluded"
+    },
+    {
+      "id": "X12",
+      "question": "What is the Appellate Board?",
+      "answerable": true,
+      "expected_pages": [
+        20,
+        21
+      ],
+      "source": "Trade_Marks_Act_1999.pdf",
+      "note": "s.83-84; TOC pages 3 and 5 excluded"
+    },
+    {
+      "id": "X13",
+      "question": "How is a trade mark registration renewed?",
+      "answerable": true,
+      "expected_pages": [
+        13,
+        14
+      ],
+      "source": "Trade_Marks_Act_1999.pdf",
+      "note": "s.25 renewal"
+    },
+    {
+      "id": "X14",
+      "question": "When can a trade mark be removed from the register?",
+      "answerable": true,
+      "expected_pages": [
+        14,
+        21
+      ],
+      "source": "Trade_Marks_Act_1999.pdf",
+      "note": "s.25(3) and s.47 removal"
+    },
+    {
+      "id": "X15",
+      "question": "Can a trade mark be jointly owned?",
+      "answerable": true,
+      "expected_pages": [
+        13
+      ],
+      "source": "Trade_Marks_Act_1999.pdf",
+      "note": "s.24 joint proprietorship"
+    },
+    {
+      "id": "X16",
+      "question": "What is transmission of a trade mark?",
+      "answerable": true,
+      "expected_pages": [
+        17,
+        18
+      ],
+      "source": "Trade_Marks_Act_1999.pdf",
+      "note": "s.38-39; TOC pages 5 and 6 excluded"
+    },
+    {
+      "id": "X17",
+      "question": "Who may take infringement proceedings?",
+      "answerable": true,
+      "expected_pages": [
+        27
+      ],
+      "source": "Trade_Marks_Act_1999.pdf",
+      "note": "s.57-58 infringement suits"
+    },
+    {
+      "id": "X18",
+      "question": "What powers does the Registrar have to require information?",
+      "answerable": true,
+      "expected_pages": [
+        12,
+        27
+      ],
+      "source": "Trade_Marks_Act_1999.pdf",
+      "note": "s.19 and s.57"
+    },
+    {
+      "id": "X19",
+      "question": "Can a registered trade mark be altered?",
+      "answerable": true,
+      "expected_pages": [
+        26
+      ],
+      "source": "Trade_Marks_Act_1999.pdf",
+      "note": "s.59 alteration of registered trade mark"
+    },
+    {
+      "id": "X20",
+      "question": "Can the Registrar correct a clerical error in the register?",
+      "answerable": true,
+      "expected_pages": [
+        13
+      ],
+      "source": "Trade_Marks_Act_1999.pdf",
+      "note": "s.22 correction of register"
+    },
+    {
+      "id": "X21",
+      "question": "What is the punishment for insider trading under SEBI regulations?",
+      "answerable": false,
+      "expected_pages": [],
+      "source": "Trade_Marks_Act_1999.pdf",
+      "note": "securities law, outside the corpus"
+    },
+    {
+      "id": "X22",
+      "question": "How do I register a company with the MCA?",
+      "answerable": false,
+      "expected_pages": [],
+      "source": "Patents_Act_1970.pdf",
+      "note": "company law, outside the corpus"
+    },
+    {
+      "id": "X23",
+      "question": "What is the procedure for consumer complaint filing?",
+      "answerable": false,
+      "expected_pages": [],
+      "source": "Trade_Marks_Act_1999.pdf",
+      "note": "consumer law, outside the corpus"
+    },
+    {
+      "id": "X24",
+      "question": "Who won the Nobel Prize in Literature?",
+      "answerable": false,
+      "expected_pages": [],
+      "source": "Patents_Act_1970.pdf",
+      "note": "general knowledge, outside the corpus"
+    }
+  ]
+}

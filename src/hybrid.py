@@ -79,6 +79,78 @@ def _build_index(signature: tuple[int, str]):
     return vectorizer, matrix, ids, texts, metas
 
 
+_HEADING_INDEX = {}
+
+
+def _build_heading_index(signature: tuple[int, str]):
+    """TF-IDF over section headings only.
+
+    A question like "what is a compulsory licence?" should reach the section *called*
+    "Compulsory licences" rather than a page that mentions the phrase in passing. Body text
+    cannot make that distinction; a heading can. Chunks whose page carries no heading are
+    excluded, so the index is empty for a document without section titles.
+    """
+    from sklearn.feature_extraction.text import TfidfVectorizer
+
+    from src import retriever
+
+    collection = retriever.get_collection()
+    data = collection.get(include=["documents", "metadatas"])
+    rows = []
+    for chunk_id, text, meta in zip(data["ids"], data["documents"], data["metadatas"]):
+        heading = (meta or {}).get("section") or ""
+        if heading:
+            rows.append((chunk_id, text, meta, heading))
+    if not rows:
+        return None
+
+    vectorizer = TfidfVectorizer(lowercase=True, stop_words=None, ngram_range=(1, 3),
+                                 sublinear_tf=True, min_df=1, token_pattern=r"[a-z][a-z-]+")
+    matrix = vectorizer.fit_transform([row[3] for row in rows])
+    return vectorizer, matrix, rows
+
+
+def heading_search(question: str, top_n: int = 12) -> list[dict]:
+    """Rank chunks by the similarity of their page's section heading to the question."""
+    signature = _signature()
+    if signature is None:
+        return []
+    if _HEADING_INDEX.get("signature") != signature:
+        built = _build_heading_index(signature)
+        _HEADING_INDEX.clear()
+        _HEADING_INDEX.update(signature=signature, data=built)
+    built = _HEADING_INDEX.get("data")
+    if not built:
+        return []
+
+    vectorizer, matrix, rows = built
+    query = vectorizer.transform([question])
+    scores = (matrix @ query.T).toarray().ravel()
+    ranked = scores.argsort()[::-1][: top_n * 3]
+
+    hits, seen_pages = [], set()
+    for position in ranked:
+        if scores[position] <= 0:
+            continue
+        chunk_id, text, meta, heading = rows[position]
+        key = ((meta or {}).get("source"), (meta or {}).get("page"))
+        if key in seen_pages:          # one hit per page: the heading is a page-level signal
+            continue
+        seen_pages.add(key)
+        hits.append({
+            "chunk_id": chunk_id,
+            "text": text,
+            "source": (meta or {}).get("source", "unknown"),
+            "page": int((meta or {}).get("page", 0)),
+            "section": heading,
+            "heading_score": float(scores[position]),
+            "matched_by": "heading",
+        })
+        if len(hits) >= top_n:
+            break
+    return hits
+
+
 def _signature() -> tuple[int, str] | None:
     from src import retriever
 
@@ -186,6 +258,30 @@ def phrase_frequency(phrase: str) -> int:
 RARE_PHRASE_CHUNKS = 6
 
 
+def fuse_many(lists: list[tuple[list[dict], str]], k: int = 60) -> list[dict]:
+    """Reciprocal Rank Fusion over two or more ranked lists.
+
+    RRF adds 1/(k + rank) per list, so an item ranked first in several lists wins and an item
+    found by only one still surfaces. Scores from different rankers are never compared.
+    """
+    merged: dict[str, dict] = {}
+    for hits, label in lists:
+        for rank, hit in enumerate(hits, start=1):
+            entry = merged.setdefault(hit["chunk_id"], dict(hit, sources=set(), rrf=0.0))
+            entry["rrf"] += 1.0 / (k + rank)
+            entry["sources"].add(label)
+            for field in ("text", "source", "page", "section", "distance", "score",
+                          "keyword_score", "heading_score"):
+                if field in hit and field not in entry:
+                    entry[field] = hit[field]
+
+    fused = sorted(merged.values(), key=lambda item: item["rrf"], reverse=True)
+    for item in fused:
+        item["matched_by"] = "+".join(sorted(item.pop("sources")))
+        item["rrf"] = round(item["rrf"], 5)
+    return fused
+
+
 def prefer_exact_phrase(fused: list[dict], query: str, min_words: int = 3) -> list[dict]:
     """Float chunks that contain the query verbatim to the top, order preserved.
 
@@ -289,6 +385,12 @@ def accept_level(
             # phrasing is decisive.
             words_in_needle = len(needle.split())
             decisive = words_in_needle >= 3 or is_statutory_bigram(needle)
+            if not decisive and words_in_needle == 2:
+                # A two-word phrase may certify only when it names the section the chunk came
+                # from: "Renewal fee" as a heading is decisive, "renewal fee" in body text is
+                # ordinary vocabulary. Needs the section metadata written at ingest.
+                heading = " ".join((hit.get("section") or "").lower().split())
+                decisive = bool(heading) and needle in heading
             if decisive and needle in haystack:
                 # ...and only when the phrase is specific. "certification trade mark" appears
                 # in 20 chunks and "compulsory licence" in 15, so containment alone was

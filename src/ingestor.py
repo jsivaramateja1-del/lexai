@@ -36,9 +36,30 @@ class Chunk:
     source: str      # file name shown to the user in the citation
     page: int        # 1-based page number in the original PDF
     text: str
+    section: str = ""  # "84. Compulsory licences" when the page carries a heading
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+
+# Section headings, as they appear in these PDFs: "84. Compulsory licences.—(1) ...".
+# The Trade Marks Act PDF carries no section titles, so detection there yields nothing and the
+# heading ranker simply has fewer rows to work with.
+_SECTION_HEADING = re.compile(r"(\d{1,3})\.\s+([A-Z][^.\n]{4,90}?)\.\s*[\u2014\-\u2013]")
+_CHAPTER_HEADING = re.compile(r"^\s*CHAPTER\s+[IVXLC]+\b(.{0,80})", re.M)
+
+
+def page_headings(raw: str) -> list[str]:
+    """Section headings on a page, in reading order."""
+    found = []
+    for match in _SECTION_HEADING.finditer(raw):
+        found.append(f"{match.group(1)}. {match.group(2).strip()}")
+    if not found:
+        for match in _CHAPTER_HEADING.finditer(raw):
+            label = match.group(1).strip(" :—-")
+            if label:
+                found.append(f"CHAPTER {label[:60]}")
+    return found
 
 
 # --------------------------------------------------------------- extraction
@@ -230,6 +251,8 @@ def ingest_pdf(pdf_path: str | Path) -> list[Chunk]:
     doc_id = hashlib.sha1(pdf_path.name.encode()).hexdigest()[:12]
     chunks: list[Chunk] = []
     for page_number, raw in pages:
+        headings = page_headings(raw)
+        section = " | ".join(headings) if headings else ""
         for index, piece in enumerate(chunk_text(clean_text(raw))):
             chunks.append(
                 Chunk(
@@ -238,6 +261,7 @@ def ingest_pdf(pdf_path: str | Path) -> list[Chunk]:
                     source=pdf_path.name,
                     page=page_number,
                     text=piece,
+                    section=section,
                 )
             )
     return chunks

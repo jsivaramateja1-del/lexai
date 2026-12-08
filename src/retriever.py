@@ -39,11 +39,15 @@ def add_chunks(chunks: list[Chunk], batch_size: int = 64) -> int:
             documents=[c.text for c in batch],
             embeddings=embed_texts([c.text for c in batch]),
             metadatas=[
-                {"doc_id": c.doc_id, "source": c.source, "page": c.page}
+                {"doc_id": c.doc_id, "source": c.source, "page": c.page,
+                 "section": getattr(c, "section", "")}
                 for c in batch
             ],
         )
     return len(chunks)
+
+
+from src.reranker import rerank
 
 
 def search(question: str, top_k: int = TOP_K, hybrid: bool | None = None) -> list[dict]:
@@ -60,9 +64,11 @@ def search(question: str, top_k: int = TOP_K, hybrid: bool | None = None) -> lis
         return []
 
     query_vector = embed_query(question)
+    # CANDIDATE_POOL widens the net before fusion; 0 keeps the original 3 x top_k.
+    fetch = CANDIDATE_POOL or (top_k * 3)
     result = collection.query(
         query_embeddings=[query_vector],
-        n_results=min(max(top_k * 3, top_k), collection.count()),
+        n_results=min(max(fetch, top_k), collection.count()),
         include=["documents", "metadatas", "distances"],
     )
 
@@ -76,6 +82,7 @@ def search(question: str, top_k: int = TOP_K, hybrid: bool | None = None) -> lis
                 "text": text,
                 "source": meta.get("source", "unknown"),
                 "page": int(meta.get("page", 0)),
+                "section": meta.get("section", ""),
                 "distance": float(distance),
                 "score": round(1.0 - float(distance), 3),
                 "matched_by": "vector",
@@ -88,9 +95,19 @@ def search(question: str, top_k: int = TOP_K, hybrid: bool | None = None) -> lis
 
     from src import hybrid as hybrid_mod
 
-    keyword_hits = hybrid_mod.keyword_search(question, top_n=max(top_k * 3, 12))
-    fused = hybrid_mod.fuse(hits, keyword_hits)
-    fused = hybrid_mod.prefer_exact_phrase(fused, question)[:top_k]
+    pool = CANDIDATE_POOL or (top_k * 3)
+    keyword_hits = hybrid_mod.keyword_search(question, top_n=max(pool, 12))
+    lists = [(hits, "vector"), (keyword_hits, "keyword")]
+    if HEADING_RANKER:
+        heading_hits = hybrid_mod.heading_search(question, top_n=max(pool, 12))
+        if heading_hits:
+            lists.append((heading_hits, "heading"))
+
+    fused = hybrid_mod.fuse_many(lists)
+    fused = hybrid_mod.prefer_exact_phrase(fused, question)
+    if RERANKER:
+        fused = rerank(question, fused, top_k)
+    fused = fused[:top_k]
 
     # Keyword-only hits have no cosine distance yet; compute it so the guard and
     # the UI keep one comparable number.
