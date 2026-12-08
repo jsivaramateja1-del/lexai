@@ -109,6 +109,10 @@ html,body,[class*="css"]{font-family:'Inter','Segoe UI',system-ui,-apple-system,
 .chip.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
 
 /* chat */
+[data-testid="stChatMessageAvatarAssistant"]{background:var(--accent)!important;color:#fff!important;
+  font-weight:600;}
+[data-testid="stChatMessageAvatarUser"]{background:var(--panel)!important;color:var(--ink)!important;
+  border:1px solid var(--line)!important;}
 [data-testid="stChatMessage"]{background:var(--panel);border:1px solid var(--line);
   border-radius:var(--radius);padding:16px 18px;margin-bottom:12px;}
 [data-testid="stChatMessage"] p{color:var(--ink);line-height:1.62;}
@@ -366,8 +370,11 @@ def suggestions() -> None:
             st.rerun()
 
 
+AVATARS = {"user": "🧑", "assistant": "§"}
+
+
 def render_message(message: dict) -> None:
-    with st.chat_message(message["role"]):
+    with st.chat_message(message["role"], avatar=AVATARS.get(message["role"])):
         st.markdown(message["content"])
         if message.get("sources"):
             source_cards(message["passages"], message.get("question", ""),
@@ -378,10 +385,10 @@ def render_message(message: dict) -> None:
 
 def run(question: str) -> None:
     st.session_state.messages.append({"role": "user", "content": question})
-    with st.chat_message("user"):
+    with st.chat_message("user", avatar=AVATARS["user"]):
         st.markdown(question)
 
-    with st.chat_message("assistant"):
+    with st.chat_message("assistant", avatar=AVATARS["assistant"]):
         with st.spinner("Searching the documents …"):
             try:
                 result = answer_question(question, history=st.session_state.messages[:-1])
