@@ -170,6 +170,22 @@ def is_statutory_bigram(phrase: str) -> bool:
     return " ".join((phrase or "").lower().split()) in STATUTORY_BIGRAMS
 
 
+def phrase_frequency(phrase: str) -> int:
+    """How many indexed chunks contain this phrase verbatim."""
+    signature = _signature()
+    if signature is None:
+        return 0
+    _, _, _, texts, _ = _build_index(signature)
+    needle = " ".join((phrase or "").lower().split())
+    return sum(1 for text in texts if needle in " ".join(text.lower().split()))
+
+
+# A phrase that appears in more chunks than this is ordinary statutory vocabulary, and
+# containing it says nothing about which page answers the question. Above the cutoff the
+# passage has to earn acceptance on distance instead.
+RARE_PHRASE_CHUNKS = 6
+
+
 def prefer_exact_phrase(fused: list[dict], query: str, min_words: int = 3) -> list[dict]:
     """Float chunks that contain the query verbatim to the top, order preserved.
 
@@ -274,7 +290,11 @@ def accept_level(
             words_in_needle = len(needle.split())
             decisive = words_in_needle >= 3 or is_statutory_bigram(needle)
             if decisive and needle in haystack:
-                return 2
+                # ...and only when the phrase is specific. "certification trade mark" appears
+                # in 20 chunks and "compulsory licence" in 15, so containment alone was
+                # certifying pages that merely mention the term.
+                if phrase_frequency(needle) <= RARE_PHRASE_CHUNKS:
+                    return 2
 
     distance = hit.get("distance")
     if distance is None:
