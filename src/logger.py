@@ -7,6 +7,7 @@ working pipeline run - not in Week 7 when you suddenly need data.
 from __future__ import annotations
 
 import csv
+import os
 import uuid
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -71,8 +72,12 @@ def set_feedback(query_id: str, feedback: str) -> bool:
     if not found:
         return False
 
-    with QUERY_LOG.open("w", newline="", encoding="utf-8") as handle:
+    # Write to a temporary file and swap it in. A direct overwrite leaves a window in which
+    # a second writer, or a crash, produces a truncated log; os.replace is atomic.
+    temporary = QUERY_LOG.with_suffix(".csv.tmp")
+    with temporary.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=FIELDS)
         writer.writeheader()
         writer.writerows(rows)
+    os.replace(temporary, QUERY_LOG)
     return True

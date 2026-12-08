@@ -15,6 +15,17 @@ from src import agent, config, generator
 from src.config import DISCLAIMER, TOP_K
 from src.logger import log_query, new_query_id
 
+MAX_QUESTION_CHARS = 600
+
+# Topics that are named in the problem statement but are not in the corpus. Saying so is more
+# useful than a generic refusal: the user learns the limit instead of doubting the system.
+OUT_OF_SCOPE = {
+    "copyright": "The Copyright Act is not in the knowledge base yet.",
+    "design": "The Designs Act is not in the knowledge base yet.",
+    "trade secret": "Trade secret protection is not covered by these two Acts.",
+    "geographical indication": "The Geographical Indications Act is not in the knowledge base yet.",
+}
+
 NO_ANSWER = (
     "The provided documents do not cover this. I can only answer from the "
     "ingested IP documents."
@@ -27,7 +38,12 @@ def answer_question(
     top_k: int = TOP_K,
 ) -> dict:
     """Run the full RAG loop and return a dict the UI can render directly."""
-    question = (question or "").strip()
+    # Bound and normalise the input: a very long question costs tokens and gives a prompt a
+    # place to hide instructions, and control characters break the HTML the UI renders.
+    question = " ".join((question or "").split())
+    question = "".join(ch for ch in question if ch.isprintable())
+    if len(question) > MAX_QUESTION_CHARS:
+        question = question[:MAX_QUESTION_CHARS].rsplit(" ", 1)[0] + " …"
     query_id = new_query_id()
     if not question:
         return _result(query_id, question, "Please type a question.", [], "error", "empty question")
@@ -52,6 +68,11 @@ def answer_question(
             query_id, question, NO_ANSWER, hits, "no_answer", "",
             retrieval_ms=retrieval_ms, total_ms=_elapsed(total_started),
         )
+        lowered = question.lower()
+        for topic, explanation in OUT_OF_SCOPE.items():
+            if topic in lowered:
+                result["answer"] = f"{NO_ANSWER} {explanation}"
+                break
         result["trace"] = trace
         result["evidence_query"] = ""
         log_query(_log_row(query_id, question, result, best_distance))

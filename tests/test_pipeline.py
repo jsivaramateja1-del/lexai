@@ -207,3 +207,44 @@ def test_retrieval_uses_the_resolved_followup(monkeypatch):
 
     assert "algorithm" in seen["search"].lower()
     assert result["question"] == "what about algorithms?"
+
+
+def test_a_very_long_question_is_bounded(monkeypatch):
+    _no_log(monkeypatch)
+    monkeypatch.setattr(pipeline.agent, "collect_evidence", _stub_evidence(False))
+    result = pipeline.answer_question("patent " * 400)
+    assert len(result["question"]) <= pipeline.MAX_QUESTION_CHARS + 2
+
+
+def test_control_characters_are_stripped(monkeypatch):
+    _no_log(monkeypatch)
+    monkeypatch.setattr(pipeline.agent, "collect_evidence", _stub_evidence(False))
+    result = pipeline.answer_question("can I\tpatent\x00 software\n")
+    assert "\x00" not in result["question"] and "\t" not in result["question"]
+
+
+def test_a_refusal_says_which_act_is_missing(monkeypatch):
+    _no_log(monkeypatch)
+    monkeypatch.setattr(pipeline.agent, "collect_evidence", _stub_evidence(False))
+    result = pipeline.answer_question("how long does copyright last in India")
+    assert result["mode"] == "no_answer"
+    assert "Copyright Act" in result["answer"]
+
+
+def test_feedback_writes_atomically(tmp_path, monkeypatch):
+    import csv
+    from src import logger
+
+    log = tmp_path / "queries.csv"
+    monkeypatch.setattr(logger, "QUERY_LOG", log)
+    row = {field: "" for field in logger.FIELDS}
+    row["query_id"] = "q1"
+    with log.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=logger.FIELDS)
+        writer.writeheader()
+        writer.writerow(row)
+
+    assert logger.set_feedback("q1", "up") is True
+    assert not (tmp_path / "queries.csv.tmp").exists()   # temp file swapped, not left behind
+    with log.open(newline="", encoding="utf-8") as handle:
+        assert list(csv.DictReader(handle))[0]["feedback"] == "up"

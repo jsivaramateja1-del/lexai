@@ -16,6 +16,8 @@ from __future__ import annotations
 # Shown in the header; identifies the running build at a glance.
 BUILD = "2026-12-08"
 
+import html
+
 import streamlit as st
 
 from src import agent, hybrid, retriever
@@ -175,7 +177,7 @@ def ensure_index() -> int:
     return retriever.stats()["chunks"]
 
 
-@st.cache_resource
+@st.cache_resource(show_spinner="Loading the embedding model (first run downloads ~470 MB)…")
 def warm_embeddings() -> bool:
     """Load the embedding model once per process, not on every rerun."""
     from src.embedder import embedding_dimension
@@ -248,8 +250,8 @@ def sidebar() -> None:
             st.markdown(
                 f"""
                 <div class="stat"><span>Chunks indexed</span><b>{info['chunks']}</b></div>
-                <div class="stat"><span>Collection</span><b>{info['collection']}</b></div>
-                <div class="stat"><span>Answer model</span><b>{SARVAM_MODEL or 'not set'}</b></div>
+                <div class="stat"><span>Collection</span><b>{html.escape(str(info['collection']))}</b></div>
+                <div class="stat"><span>Answer model</span><b>{html.escape(SARVAM_MODEL or 'not set')}</b></div>
                 <div class="stat"><span>Answer mode</span><b>{'LLM' if LLM_ENABLED else 'quote'}</b></div>
                 """,
                 unsafe_allow_html=True,
@@ -271,7 +273,7 @@ def sidebar() -> None:
             unsafe_allow_html=True,
         )
         st.write("")
-        st.markdown(f"<p class='lex-note'>{DISCLAIMER}</p>", unsafe_allow_html=True)
+        st.markdown(f"<p class='lex-note'>{html.escape(DISCLAIMER)}</p>", unsafe_allow_html=True)
 
 
 def source_cards(passages: list[dict], question: str = "", evidence_query: str = "") -> None:
@@ -287,15 +289,17 @@ def source_cards(passages: list[dict], question: str = "", evidence_query: str =
             agent.statutory_terms(question) + agent.key_terms(question)
         for hit in passages:
             snippet = hybrid.focus_snippet(hit["text"], needles)
+            # Everything below comes from a PDF or the user, so it is escaped before it is
+            # placed in an HTML block: a document containing markup must render as text.
             st.markdown(
                 f"""
                 <div class="src">
                   <div class="src-top">
-                    <span><b>{hit['source']}</b> · page {hit['page']}
-                      <span class="badge">{hit.get('matched_by', 'vector')}</span></span>
-                    <span>similarity {hit['score']:.3f} · distance {hit['distance']:.3f}</span>
+                    <span><b>{html.escape(str(hit['source']))}</b> · page {int(hit['page'])}
+                      <span class="badge">{html.escape(str(hit.get('matched_by', 'vector')))}</span></span>
+                    <span>similarity {float(hit['score']):.3f} · distance {float(hit['distance']):.3f}</span>
                   </div>
-                  <div class="src-body">{snippet} …</div>
+                  <div class="src-body">{html.escape(snippet)} …</div>
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -318,10 +322,11 @@ def trace_panel(result: dict) -> None:
             )
             via = step.get("matched_by") or "vector"
             rows.append(
-                f"<div class='trace-row'><span class='trace-step'>{step['step']}</span>"
-                f"<span class='trace-src'>{step['source']}</span>"
-                f"<span class='trace-q'>\"{step['query']}\"</span>"
-                f"<span class='trace-score'>p.{step['top_page']} · {score} · {via} · {verdict}</span></div>"
+                f"<div class='trace-row'><span class='trace-step'>{int(step['step'])}</span>"
+                f"<span class='trace-src'>{html.escape(str(step['source']))}</span>"
+                f"<span class='trace-q'>\"{html.escape(str(step['query']))}\"</span>"
+                f"<span class='trace-score'>p.{step['top_page']} · {score} · "
+                f"{html.escape(str(via))} · {verdict}</span></div>"
             )
         st.markdown("".join(rows), unsafe_allow_html=True)
 
