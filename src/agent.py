@@ -201,6 +201,37 @@ def llm_rewrites(question: str, max_variants: int = 2) -> list[str]:
     return cleaned[:max_variants]
 
 
+_DEFINITION_START = re.compile(r"^\s*(what\s+(?:is|are|does|do)|define|definition of|meaning of)\b",
+                               re.IGNORECASE)
+
+
+def definition_query(question: str) -> str:
+    """Turn 'what is a trade mark?' into the shape the statute uses: '"trade mark" means'.
+
+    These Acts define their terms in the form '"<term>" means ...'. A question asking for a
+    definition is answered by that sentence, but neither the question's words nor a
+    paraphrase of them match it well. Searching the definition pattern directly is a
+    general rule about how statutes are written, not a patch for one question.
+    """
+    text = (question or "").strip().rstrip("?.")
+    if not _DEFINITION_START.search(text):
+        return ""
+
+    term = _DEFINITION_START.sub("", text).strip()
+    for filler in ("a ", "an ", "the ", "mean", "means", "defined as"):
+        if term.lower().startswith(filler):
+            term = term[len(filler):].strip()
+    term = " ".join(term.split())
+    if not term or len(term.split()) > 6:
+        return ""
+    # the Acts define the singular: "collective mark" means, not "collective marks" means
+    words = term.split()
+    if words[-1].lower().endswith("s") and len(words[-1]) > 4:
+        words[-1] = words[-1][:-1]
+        term = " ".join(words)
+    return f'"{term}" means'
+
+
 def plan_queries(question: str, use_llm: bool = True) -> list[dict]:
     """Propose search phrasings, cheapest and most faithful first.
 
@@ -215,9 +246,15 @@ def plan_queries(question: str, use_llm: bool = True) -> list[dict]:
     if phrases:
         plan.append({"query": " ".join(phrases), "source": "statutory terms"})
 
-    terms = key_terms(question)
-    if terms:
-        plan.append({"query": " ".join(terms), "source": "key terms"})
+    definition = definition_query(question)
+    if definition:
+        plan.append({"query": definition, "source": "definition"})
+    else:
+        # key terms are a weak fallback; when a definition query exists it does that job
+        # better, and keeping both would push the model rewrite past the attempt budget
+        terms = key_terms(question)
+        if terms:
+            plan.append({"query": " ".join(terms), "source": "key terms"})
 
     if use_llm:
         for variant in llm_rewrites(question):

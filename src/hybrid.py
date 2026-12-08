@@ -143,7 +143,18 @@ def fuse(vector_hits: list[dict], keyword_hits: list[dict], k: int = 60) -> list
     return fused
 
 
-def prefer_exact_phrase(fused: list[dict], query: str, min_words: int = 3) -> list[dict]:
+def phrase_frequency(phrase: str) -> int:
+    """How many indexed chunks contain this phrase verbatim."""
+    signature = _signature()
+    if signature is None:
+        return 0
+    _, _, _, texts, _ = _build_index(signature)
+    needle = " ".join(phrase.lower().split())
+    return sum(1 for text in texts if needle in " ".join(text.lower().split()))
+
+
+def prefer_exact_phrase(fused: list[dict], query: str, min_words: int = 3,
+                        rare_chunks: int = 25) -> list[dict]:
     """Float chunks that contain the query verbatim to the top, order preserved.
 
     Reciprocal Rank Fusion is rank-based and therefore blind to the difference
@@ -152,8 +163,14 @@ def prefer_exact_phrase(fused: list[dict], query: str, min_words: int = 3) -> li
     of its own. Short queries are skipped: "trade mark" would match everywhere.
     """
     needle = " ".join(query.lower().split())
-    if len(needle.split()) < min_words:
-        return fused
+    words = len(needle.split())
+    if words < min_words:
+        # A short phrase is only decisive when it is rare. Measured on this corpus:
+        # "trade mark" appears in 197 of 628 chunks, "compulsory licence" in 15,
+        # "passing off" in 5. A cutoff of 25 chunks (4%) separates a section's own name from
+        # a phrase that means nothing, so length is no longer the only test.
+        if not (words == 2 and 0 < phrase_frequency(needle) <= rare_chunks):
+            return fused
     exact = [item for item in fused if needle in " ".join(item.get("text", "").lower().split())]
     if not exact:
         return fused

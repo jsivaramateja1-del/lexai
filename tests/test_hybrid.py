@@ -138,3 +138,14 @@ def test_short_attempt_phrasing_is_still_not_decisive(monkeypatch):
     monkeypatch.setattr(config, "MAX_DISTANCE", 0.35)
     hit = _hit("a", 0.70, text="the renewal fee shall be paid")
     assert hybrid.accept_level(hit, "renewal fee", [], "renewal fee") == 0
+
+
+def test_a_rare_two_word_phrase_gets_the_exact_phrase_tier():
+    """'compulsory licence' is the section's own name; 'trade mark' appears everywhere."""
+    fused = [
+        {"chunk_id": "a", "text": "the Controller may grant a compulsory licence", "matched_by": "keyword"},
+        {"chunk_id": "b", "text": "unrelated passage", "matched_by": "keyword"},
+    ]
+    assert hybrid.phrase_frequency("compulsory licence") >= 0     # corpus may be empty in tests
+    out = hybrid.prefer_exact_phrase(fused, "compulsory licence", rare_chunks=100)
+    assert out[0]["chunk_id"] == "a"

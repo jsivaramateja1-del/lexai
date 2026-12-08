@@ -28,9 +28,31 @@ def test_plan_starts_with_the_original_question():
 
 
 def test_plan_adds_a_key_term_variant_without_an_api():
-    plan = agent.plan_queries("what is not patentable", use_llm=False)
+    plan = agent.plan_queries("can I patent software", use_llm=False)
     assert len(plan) >= 2
     assert any(item["source"] == "key terms" for item in plan)
+
+
+def test_a_definition_question_plans_a_definition_search():
+    plan = agent.plan_queries("What is a trade mark?", use_llm=False)
+    assert any(item["source"] == "definition" for item in plan)
+    assert any('"trade mark" means' in item["query"] for item in plan)
+
+
+def test_the_definition_search_uses_the_singular():
+    assert agent.definition_query("what are collective marks") == '"collective mark" means'
+
+
+def test_the_definition_search_replaces_key_terms():
+    """Both would do the same job; keeping both pushes the model rewrite out of the budget."""
+    plan = agent.plan_queries("What is passing off?", use_llm=False)
+    sources = [item["source"] for item in plan]
+    assert "definition" in sources
+    assert "key terms" not in sources
+
+
+def test_a_normal_question_has_no_definition_search():
+    assert agent.definition_query("can I patent software") == ""
 
 
 def test_plan_respects_the_attempt_budget():
