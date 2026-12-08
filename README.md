@@ -190,19 +190,21 @@ Real numbers from the current build — two statutes, 120 pages:
 | Rebuild time | 30–60 s on a laptop CPU |
 | Refusal threshold | cosine distance 0.40 in `.env.example`; the deployment uses 0.35 for stricter refusal |
 | Unit tests | 88 passing, plus a smoke check and a 43-check system test drive |
-| Retrieval hit@5 | 67.6% (23 of 34) on 34 answerable questions |
-| Top-1 correct | 38.2% (13 of 34) — several questions have three valid pages |
+| Retrieval hit@5 | 85.3% (29 of 34) on 34 answerable questions |
+| Top-1 correct | 44.1% (15 of 34) — several questions have three valid pages |
 | Citations present | 100% of answered questions (quote mode) |
-| Refusal accuracy | 71.8% — 24 of 34 answerable answered, 4 of 5 off-topic refused |
+| Refusal accuracy | 79.5% — 27 of 34 answerable answered, 4 of 5 off-topic refused |
 | Refusal on off-topic questions | 4 of 5 |
-| Faithfulness | 81.1% mean sentence support, 15 of 30 fully supported (local run, `python -m scripts.faithfulness`) |
+| Faithfulness | 86.5% mean sentence support, 23 of 29 fully supported (92.5% excluding sentences that make no claim about the law) |
 
-> **Why these figures differ from earlier runs.** The chunker was fixed to stop cutting words
-> at chunk starts (68 of 629 chunks began mid-word). Word-aligned chunks remove that corruption
-> but change every boundary, so retrieval moved: hit@5 fell from 79.4% to 67.6% while refusal
-> accuracy rose from 66.7% to 71.8%. The fix is kept because a chunk starting "pulsory licences"
-> cannot be found by any query for "compulsory licence"; the retrieval loss is the cost of
-> removing that defect, and recovering it is future work.
+> **How these figures moved.** Word-aligned chunking removed 68 corrupted chunk starts and cost
+> retrieval (79.4% -> 67.6%). Vocabulary work then recovered it: statutory phrases verified against
+> the statutes (`exclusive right`, `deceptively similar`, `notice of opposition`, `assignment of
+> patent`), a phrase key that beats a generic word, and two duplicate glossary keys that Python had
+> silently overridden. Faithfulness moved for a different reason: three false-negative classes in
+> the scorer (citations resolved against the wrong document, inflection treated as vocabulary,
+> disclaimers scored as unsupported) were fixed, which raised the measured figure from 72.5% to
+> 92.5% without changing a single answer.
 
 Full figures, including what is *not* measured, are printed by `python -m scripts.run_eval`, and
 per-question detail is committed in `eval/results.csv`. Re-measure any figure with:
