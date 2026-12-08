@@ -41,6 +41,11 @@ STOPWORDS = {
 }
 
 _CITATION = re.compile(r"p\.\s?(\d+)")
+# The full form carries the document too. Reading it is what stops a citation being checked
+# against the wrong Act: the first retrieved passage is often not the one the model cites.
+_CITATION_FULL = re.compile(
+    r"(?P<doc>[A-Za-z0-9_\-]+\.pdf)\s*[,;]?\s*p\.\s?(?P<page>\d+)", re.IGNORECASE
+)
 _SENTENCE = re.compile(r"(?<=[.!?])\s+")
 
 
@@ -60,6 +65,26 @@ def cited_pages(sentence: str, original_answer: str) -> list[int]:
     if pages:
         return sorted(set(pages))
     return sorted({int(match) for match in _CITATION.findall(original_answer)})
+
+
+def cited_refs(sentence: str, original_answer: str,
+               default_doc: str = "") -> list[tuple[str, int]]:
+    """(document, page) pairs cited by a sentence, falling back to the whole answer.
+
+    The document matters. Before this existed, every citation was resolved against the first
+    retrieved passage's document, so an answer citing the Trade Marks Act while the Patents Act
+    was the top hit scored zero support for a correct sentence.
+    """
+    refs = [(match.group("doc"), int(match.group("page")))
+            for match in _CITATION_FULL.finditer(sentence)]
+    if not refs:
+        refs = [(match.group("doc"), int(match.group("page")))
+                for match in _CITATION_FULL.finditer(original_answer)]
+    if not refs:
+        # older or partial citation style: page numbers only
+        pages = cited_pages(sentence, original_answer)
+        return [(default_doc, page) for page in pages]
+    return sorted(set(refs))
 
 
 def content_words(text: str) -> set[str]:
@@ -104,9 +129,10 @@ def evaluate_one(result: dict, use_full_page: bool = True) -> dict:
     source = next((hit.get("source", "") for hit in result.get("passages", [])), "")
     scored = []
     for sentence in sentences(answer):
-        pages = cited_pages(sentence, answer)
+        refs = cited_refs(sentence, answer, default_doc=source)
+        pages = [page for _, page in refs]
         if use_full_page and source:
-            evidence = " ".join(page_text(source, page) for page in pages)
+            evidence = " ".join(page_text(doc or source, page) for doc, page in refs)
         else:
             evidence = " ".join(by_page.get(page, "") for page in pages)
         value = coverage(sentence, evidence) if evidence else 0.0

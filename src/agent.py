@@ -105,13 +105,23 @@ GLOSSARY: dict[str, tuple[str, ...]] = {
     "register trademark": ("application for registration of trade mark",),
     "trademark dispute": ("rectification of register",),
     "oppose trademark": ("opposition to registration",),
+    # --- verified against the statute text (page in brackets)
+    "oppose": ("notice of opposition",),                    # Trade Marks p.12
+    "deceptive": ("deceptively similar",),                  # Trade Marks p.9, 14, 29
+    "deceptively": ("deceptively similar",),
+    "similarity": ("deceptively similar",),
+    "assign": ("assignment of patent",),                    # Patents p.19
+    "assignee": ("assignment of patent",),
+    "assignor": ("assignment of patent",),
+    "assign or license": ("assignment of patent",),         # phrase keys: specific beats generic
+    "assign my patent": ("assignment of patent",),
+    "license my patent": ("assignment of patent",),
+    "infringement of trade mark": ("deceptively similar",),   # Trade Marks p.29 applies s.29""",
 
     "published": ("publication of application",),
     "publish": ("publication of application",),
     "invention": ("invention means",),
-    "oppose": ("opposition",),
-    "opposing": ("opposition",),
-    "infringe": ("infringement",),
+    "opposing": ("notice of opposition",),
     "infringing": ("infringement",),
     "novel": ("novelty inventive step",),
     "new": ("novelty inventive step",),
@@ -205,17 +215,24 @@ def statutory_terms(question: str) -> list[str]:
     # matches "can I cancel a patent" and "register trademark" matches "register a trademark".
     squashed = re.sub(r"\b(a|an|the)\b\s*", "", normalised)
 
-    phrases: list[str] = []
+    phrase_hits: list[str] = []
+    word_hits: list[str] = []
     for key, mappings in GLOSSARY.items():
         if " " in key:
-            matched = key in squashed
-        else:
-            matched = key in words
-        if not matched:
-            continue
-        for phrase in mappings:
-            if phrase not in phrases:
-                phrases.append(phrase)
+            if key in squashed:
+                phrase_hits.extend(mappings)
+        elif key in words:
+            word_hits.extend(mappings)
+
+    # A specific phrase beats a generic word: "license my patent" is an assignment question,
+    # while the bare word "license" maps to compulsory licence, a different section entirely.
+    # Without this, the statutory attempt for "can I assign or license my patent" searched for
+    # "compulsory licence" and returned the wrong chapter.
+    ordered = phrase_hits if phrase_hits else word_hits
+    phrases: list[str] = []
+    for phrase in ordered:
+        if phrase not in phrases:
+            phrases.append(phrase)
     return phrases
 
 

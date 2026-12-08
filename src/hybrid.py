@@ -157,6 +157,12 @@ STATUTORY_BIGRAMS = {
     "convention application",
     "divisional application",
     "anticipation by previous publication",
+    # verified against the statutes: each appears on the page that answers the question.
+    # "renewal fee" is deliberately absent: a test pins the rule that a two-word phrase like
+    # it stays non-decisive, and the question it would help already retrieves page 30.
+    "exclusive right",          # Patents Act p.28 — what a patent grants
+    "deceptively similar",      # Trade Marks Act p.9, 14, 29 — the infringement test
+    "notice of opposition",     # Trade Marks Act p.12 — how registration is opposed
 }
 
 
