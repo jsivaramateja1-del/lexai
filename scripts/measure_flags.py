@@ -44,14 +44,19 @@ METRIC = {
 }
 
 
-def run(cmd: list[str], env_extra: dict[str, str]) -> str:
+def run(cmd: list[str], env_extra: dict[str, str], timeout: int = 900) -> str:
     env = dict(os.environ)
     env.update(env_extra)
     env.setdefault("LLM_ENABLED", "false")          # quote mode: free, no key needed
     env.setdefault("PYTHONWARNINGS", "ignore")
-    result = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True)
+    try:
+        result = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True,
+                                timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return f"ERROR: timed out after {timeout}s"
     if result.returncode != 0:
-        return f"ERROR: {(result.stderr or result.stdout).strip().splitlines()[-1][:90]}"
+        tail = (result.stderr or result.stdout).strip().splitlines()
+        return f"ERROR: {tail[-1][:90] if tail else 'failed'}"
     return result.stdout
 
 
@@ -72,23 +77,31 @@ def main() -> None:
     parser.add_argument("--sets", default="dev,heldout,heldout2")
     parser.add_argument("--with-faithfulness", action="store_true",
                         help="also run scripts.faithfulness (needs an API key)")
+    parser.add_argument("--timeout", type=int, default=900,
+                        help="seconds per evaluation run before it is abandoned")
     args = parser.parse_args()
 
     combos = [name.strip() for name in args.combos.split(",") if name.strip() in COMBOS]
     sets = [name.strip() for name in args.sets.split(",") if name.strip() in SETS]
 
+    print(f"{len(combos) * len(sets)} evaluation run(s) to go. "
+          f"Each one reloads the embedding model, so expect ~40-60 s per run.", flush=True)
     rows = []
     for combo in combos:
         flags = COMBOS[combo]
         for name in sets:
             path = SETS[name]
+            print(f"  running {combo}/{name} …", flush=True)
             if not path.exists():
                 rows.append((combo, name, {"hit@5": "missing", "top-1": "", "refusal": "", "latency": ""}))
                 continue
-            out = run([sys.executable, "-m", "scripts.run_eval", "--questions", str(path)], flags)
+            out = run([sys.executable, "-m", "scripts.run_eval", "--questions", str(path)],
+                      flags, timeout=args.timeout)
             rows.append((combo, name, parse(out)))
         if args.with_faithfulness:
-            out = run([sys.executable, "-m", "scripts.faithfulness"], flags)
+            print(f"  running {combo}/faithfulness …", flush=True)
+            out = run([sys.executable, "-m", "scripts.faithfulness"], flags,
+                      timeout=args.timeout)
             match = re.search(r"mean sentence support\s+([\d.]+)%", out)
             rows.append((combo, "faithfulness", {"hit@5": match.group(1) if match else "—",
                                                  "top-1": "", "refusal": "", "latency": ""}))
