@@ -78,8 +78,18 @@ def usage_page() -> str:
 
     total = len(rows)
     modes = Counter(row.get("answer_mode", "") or "unknown" for row in rows)
-    answered = sum(int(row.get("answered") or 0) for row in rows)
-    refused = sum(int(row.get("refused") or 0) for row in rows)
+
+    def flag(row: dict, name: str) -> int:
+        """Read a flag column, or derive it from answer_mode when the log is the raw one."""
+        if row.get(name) not in (None, ""):
+            return int(row[name])
+        mode = (row.get("answer_mode") or "").strip()
+        if name == "refused":
+            return int(mode == "no_answer")
+        return int(bool(mode) and mode not in ("no_answer", "error"))
+
+    answered = sum(flag(row, "answered") for row in rows)
+    refused = sum(flag(row, "refused") for row in rows)
     latencies = []
     for row in rows:
         try:

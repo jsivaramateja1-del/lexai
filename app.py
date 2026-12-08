@@ -267,9 +267,10 @@ def sidebar() -> None:
         st.write("")
         st.header("How it answers")
         st.markdown(
-            "<p class='lex-note'>Retrieval runs first. If the best passage is further than "
-            "the threshold, the assistant refuses and no model is called. When it does "
-            "answer, every claim must cite a retrieved passage.</p>",
+            "<p class='lex-note'>Retrieval runs first. A passage is accepted when it is close "
+            "enough by distance <i>or</i> when it contains the exact statutory wording; if nothing "
+            "qualifies, the assistant refuses and no model is called. When it does answer, every "
+            "claim must cite a retrieved passage.</p>",
             unsafe_allow_html=True,
         )
         st.write("")

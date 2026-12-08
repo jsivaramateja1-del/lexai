@@ -170,7 +170,7 @@ def main() -> None:
         hit = bool(set(pages) & set(expected)) if expected else False
         top1 = bool(pages) and pages[0] in expected
         refused = result["mode"] == "no_answer"
-        cited = any(f"p.{page}" in result["answer"] for page in pages) or "p." in result["answer"]
+        cited = any(f"p.{page}" in result["answer"] for page in pages)
 
         rows.append(
             {

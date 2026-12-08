@@ -67,6 +67,7 @@ def answer_question(
         result = _result(
             query_id, question, NO_ANSWER, hits, "no_answer", "",
             retrieval_ms=retrieval_ms, total_ms=_elapsed(total_started),
+            strong=bool(evidence.get("strong")),
         )
         lowered = question.lower()
         for topic, explanation in OUT_OF_SCOPE.items():
@@ -121,6 +122,7 @@ def answer_question(
     result = _result(
         query_id, question, answer, hits, mode, error,
         retrieval_ms=retrieval_ms, llm_ms=llm_ms, total_ms=_elapsed(total_started),
+        strong=bool(evidence.get("strong")),
     )
     result["trace"] = trace
     result["trace_text"] = agent.describe_trace(trace)
@@ -147,10 +149,12 @@ def _result(
     retrieval_ms: int = 0,
     llm_ms: int = 0,
     total_ms: int = 0,
+    strong: bool = False,
 ) -> dict:
     return {
         "query_id": query_id,
         "question": question,
+        "strong": bool(strong),
         "answer": answer,
         "mode": mode,
         "error": error,

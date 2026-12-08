@@ -12,7 +12,7 @@ selection; corpus sourcing and version control of the statutes; the ingestion an
 embedding and vector storage; hybrid retrieval with rank fusion; the three-level relevance guard; the
 bounded agentic retry loop; prompt design and the citation contract; the Streamlit interface and its
 theme system; the query log and analytics; the 39-question evaluation, the threshold sweep and the
-faithfulness measurement; 78 unit tests and a 41-check system drive; documentation and deployment.
+faithfulness measurement; 85 unit tests and a 43-check system drive; documentation and deployment.
 
 A source-cited AI assistant for Indian intellectual property information. Ask a question in
 plain language; the assistant retrieves the relevant passages from official IP documents and
@@ -189,7 +189,7 @@ Real numbers from the current build — two statutes, 120 pages:
 | Embedding model | paraphrase-multilingual-MiniLM-L12-v2, local, 384 dimensions |
 | Rebuild time | 30–60 s on a laptop CPU |
 | Refusal threshold | cosine distance 0.40 in `.env.example`; the deployment uses 0.35 for stricter refusal |
-| Unit tests | 78 passing, plus a smoke check and a 43-check system test drive |
+| Unit tests | 85 passing, plus a smoke check and a 43-check system test drive |
 | Retrieval hit@5 | 79.4% on 34 answerable questions |
 | Top-1 correct | 44.1% — several questions have three valid pages |
 | Citations present | 100% of answered questions (quote mode) |

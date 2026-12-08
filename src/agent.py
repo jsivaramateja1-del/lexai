@@ -67,11 +67,6 @@ GLOSSARY: dict[str, tuple[str, ...]] = {
     "trademarks": ("trade mark",),
     "copying": ("infringement",),
     "piracy": ("infringement",),
-    "book": ("literary work",),
-    "song": ("musical work",),
-    "songs": ("musical work",),
-    "movie": ("cinematograph film",),
-    "film": ("cinematograph film",),
     "photo": ("artistic work",),
     "duration": ("term of copyright",),
     "expire": ("term of copyright",),
@@ -131,6 +126,8 @@ def key_terms(question: str, limit: int = 6) -> list[str]:
     return seen[:limit]
 
 
+_BACKREFERENTS = {"it", "its", "that", "this", "they", "them", "those", "these", "there"}
+
 _FOLLOWUP_STARTS = (
     "and ", "also ", "what about", "how about", "why ", "does it", "do they",
     "is it", "can it", "then ", "what if", "and what", "ok ", "okay ",
@@ -145,7 +142,12 @@ def is_followup(question: str, history: list[dict] | None) -> bool:
     if not text:
         return False
     words = text.split()
-    return text.startswith(_FOLLOWUP_STARTS) or len(words) <= 4
+    if text.startswith(_FOLLOWUP_STARTS):
+        return True
+    # A short question is only a follow-up if it leans on something already said. Without a
+    # pronoun or a bare "why"/"how", "what is a patent?" is a new question, not a continuation.
+    leans_back = any(word in _BACKREFERENTS for word in words)
+    return len(words) <= 4 and leans_back
 
 
 def resolve_followup(question: str, history: list[dict] | None) -> str:

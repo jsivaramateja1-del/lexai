@@ -248,3 +248,12 @@ def test_feedback_writes_atomically(tmp_path, monkeypatch):
     assert not (tmp_path / "queries.csv.tmp").exists()   # temp file swapped, not left behind
     with log.open(newline="", encoding="utf-8") as handle:
         assert list(csv.DictReader(handle))[0]["feedback"] == "up"
+
+
+def test_the_result_reports_whether_the_evidence_was_strong(monkeypatch):
+    """eval/results.csv publishes this column, so the pipeline has to provide it."""
+    _no_log(monkeypatch)
+    monkeypatch.setattr(pipeline.agent, "collect_evidence", _stub_evidence(True))
+    monkeypatch.setattr(pipeline.generator, "llm_available", lambda: False)
+    result = pipeline.answer_question("can I patent software")
+    assert "strong" in result and isinstance(result["strong"], bool)

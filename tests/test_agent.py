@@ -208,3 +208,13 @@ def test_followup_does_not_duplicate_words_already_present():
     history = [{"role": "user", "content": "can I patent software"}]
     resolved = agent.resolve_followup("what about software", history)
     assert resolved.lower().count("software") == 1
+
+
+def test_a_short_but_standalone_question_is_not_treated_as_a_followup():
+    history = [{"role": "user", "content": "can I patent software in India"}]
+    assert agent.is_followup("what is a patent?", history) is False
+
+
+def test_a_short_question_that_leans_back_is_a_followup():
+    history = [{"role": "user", "content": "can I patent software in India"}]
+    assert agent.is_followup("what about it?", history) is True
