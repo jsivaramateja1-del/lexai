@@ -73,13 +73,26 @@ CSS_TEMPLATE = """
   --background-color:var(--ground); --secondary-background-color:var(--panel);
   --text-color:var(--ink); --primary-color:var(--accent);}
 html,body,[class*="css"]{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;}
-/* Hide the chrome, but keep the header alive: it holds the sidebar toggle. */
+/* Hide the chrome, but keep the toolbar alive: in current Streamlit the sidebar toggle
+   lives inside it, so hiding the whole toolbar hides the only way back to the sidebar.
+   Hide the individual items instead. */
 #MainMenu,footer{visibility:hidden;}
-[data-testid="stToolbar"]{visibility:hidden;}
+[data-testid="stToolbar"]{visibility:visible;background:transparent;}
+[data-testid="stAppDeployButton"]{display:none;}
+[data-testid="stStatusWidget"]{display:none;}
 [data-testid="stDecoration"]{display:none;}
 [data-testid="stHeader"]{background:transparent;}
-[data-testid="stSidebarCollapseButton"]{visibility:visible !important;}
-[data-testid="stSidebarCollapsedControl"]{visibility:visible !important;}
+/* the toggle itself: shown, sized to a tap target, and visible against both palettes */
+[data-testid="stSidebarCollapseButton"],
+[data-testid="stSidebarCollapsedControl"],
+[data-testid="stExpandSidebarButton"],
+[data-testid="collapsedControl"]{
+  visibility:visible !important;opacity:1 !important;display:flex !important;
+  color:var(--ink) !important;background:var(--panel) !important;
+  border:1px solid var(--line) !important;border-radius:10px !important;
+  min-width:34px;min-height:34px;align-items:center;justify-content:center;
+  margin:8px 0 0 8px;
+}
 .block-container{padding-top:2.2rem;max-width:1080px;}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px;}
 
