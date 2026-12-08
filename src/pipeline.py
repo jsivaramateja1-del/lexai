@@ -166,6 +166,17 @@ def _result(
         "retrieval_ms": retrieval_ms,
         "llm_ms": llm_ms,
         "total_ms": total_ms,
+        "timings": {
+            "retrieval_ms": retrieval_ms,
+            "llm_ms": llm_ms,
+            "total_ms": total_ms,
+        },
+        # Every result carries these, including the early-exit error result. A caller that
+        # reads result["trace"] must not have to know which path produced it.
+        "trace": [],
+        "trace_text": "",
+        "evidence_query": "",
+        "search_question": question,
         "disclaimer": DISCLAIMER,
     }
 

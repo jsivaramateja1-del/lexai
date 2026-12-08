@@ -257,3 +257,14 @@ def test_the_result_reports_whether_the_evidence_was_strong(monkeypatch):
     monkeypatch.setattr(pipeline.generator, "llm_available", lambda: False)
     result = pipeline.answer_question("can I patent software")
     assert "strong" in result and isinstance(result["strong"], bool)
+
+
+def test_every_result_has_the_same_keys_including_the_error_path():
+    """The UI reads trace, passages and timings on every result, so they must always exist."""
+    from src.pipeline import answer_question
+
+    for question in ("", "   ", "\n\n"):
+        result = answer_question(question)
+        assert result["mode"] == "error"
+        for key in ("trace", "trace_text", "passages", "timings", "search_question", "strong"):
+            assert key in result, f"{key} missing from the error result"
