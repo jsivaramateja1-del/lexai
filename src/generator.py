@@ -13,6 +13,8 @@ Do not copy them from a blog post.
 
 from __future__ import annotations
 
+import os
+
 import time
 
 import requests
@@ -27,7 +29,7 @@ from src.config import (
     SARVAM_MODEL,
 )
 
-SYSTEM_PROMPT = """You are LexAI, an assistant for Indian intellectual
+FULL_PROMPT = """You are LexAI, an assistant for Indian intellectual
 property information.
 
 Rules you must follow:
@@ -62,6 +64,31 @@ Rules you must follow:
     explicitly. Do not resolve it yourself.
 12. Every sentence in your answer must be traceable to a cited passage. If you
     cannot cite it, do not write it."""
+
+
+# Rules 9-12 are the ones added before the faithfulness regression was noticed. They are kept as
+# the default and can be isolated with PROMPT_RULESET so the drop can be attributed rather than
+# guessed at:
+#   full  rules 1-12 exactly as shipped   (default)
+#   base  rules 1-8
+#   lean  rules 1-8 plus the intent of 10 and 12, reworded so they do not demand fragments
+_RULES_9_ONWARD = FULL_PROMPT.index("\n9. Never paraphrase")
+
+BASE_PROMPT = FULL_PROMPT[:_RULES_9_ONWARD] + "\n"
+
+LEAN_PROMPT = BASE_PROMPT + """
+10. If you state a number (section number, days, fees, years), take it from a cited
+    passage, never from memory.
+12. Make sure each statement you make is supported by a passage you cite. Leave out
+    anything you cannot cite rather than trimming it into a fragment."""
+
+PROMPT_RULESETS = {"full": FULL_PROMPT, "base": BASE_PROMPT, "lean": LEAN_PROMPT}
+
+PROMPT_RULESET = os.getenv("PROMPT_RULESET", "full").strip().lower()
+if PROMPT_RULESET not in PROMPT_RULESETS:
+    PROMPT_RULESET = "full"
+
+SYSTEM_PROMPT = PROMPT_RULESETS[PROMPT_RULESET]
 
 
 def build_context(hits: list[dict]) -> str:

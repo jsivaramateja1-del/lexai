@@ -46,8 +46,19 @@ _DISCLAIMER = re.compile(
 )
 
 
+# Sentences that talk about the passages instead of the law: "However, the passages describe its
+# contents and functions." Measured on the committed run, this scored 0.0 coverage against a page
+# it never claims anything about, so it cannot be faithful or unfaithful - only noise.
+_META = re.compile(
+    r"^\s*(?:however,?\s*)?(?:the\s+)?(?:passages?|documents?|context)\s+"
+    r"(?:describe[sd]?|states?|stated|lists?|mentioned|mentions?|shows?|contain(?:s|ed)?|"
+    r"indicate[sd]?|says?|say)\b",
+    re.IGNORECASE,
+)
+
+
 def is_disclaimer(sentence: str) -> bool:
-    return bool(_DISCLAIMER.search(sentence or ""))
+    return bool(_DISCLAIMER.search(sentence or "") or _META.search(sentence or ""))
 
 STOPWORDS = {
     "the", "a", "an", "of", "to", "in", "is", "are", "was", "were", "and", "or", "for", "on",
@@ -122,18 +133,26 @@ def _stem(word: str) -> str:
     return word
 
 
-def content_words(text: str) -> set[str]:
+def content_words(text: str, stem: bool = True) -> set[str]:
     words = re.findall(r"[a-zA-Z][a-zA-Z\-]{2,}", (text or "").lower())
-    return {_stem(word) for word in words if word not in STOPWORDS}
+    kept = [word for word in words if word not in STOPWORDS]
+    return {_stem(word) for word in kept} if stem else set(kept)
 
 
-def coverage(sentence: str, evidence_text: str) -> float:
+def coverage(sentence: str, evidence_text: str, stem: bool = True) -> float:
     """Fraction of the sentence's content words that appear in the cited evidence."""
-    claimed = content_words(re.sub(r"\[[^\]]*\]", " ", sentence))
+    claimed = content_words(re.sub(r"\[[^\]]*\]", " ", sentence), stem=stem)
     if not claimed:
         return 1.0
-    evidence = content_words(evidence_text)
+    evidence = content_words(evidence_text, stem=stem)
     return len(claimed & evidence) / len(claimed)
+
+
+def missing_tokens(sentence: str, evidence_text: str, stem: bool = False) -> list[str]:
+    """The claimed words the evidence does not contain, for the --dump report."""
+    claimed = content_words(re.sub(r"\[[^\]]*\]", " ", sentence), stem=stem)
+    evidence = content_words(evidence_text, stem=stem)
+    return sorted(claimed - evidence)
 
 
 _PAGE_CACHE: dict[str, list[str]] = {}
@@ -161,7 +180,7 @@ def page_text(source: str, page: int) -> str:
     return raw.replace("\u2019", "'").replace("\u201c", '"').replace("\u201d", '"')
 
 
-def evaluate_one(result: dict, use_full_page: bool = True) -> dict:
+def evaluate_one(result: dict, use_full_page: bool = True, legacy: bool = False) -> dict:
     """Score one pipeline result: sentence-level support and the worst sentence."""
     answer = result.get("answer", "")
     by_page = {hit["page"]: hit["text"] for hit in result.get("passages", [])}
@@ -169,7 +188,7 @@ def evaluate_one(result: dict, use_full_page: bool = True) -> dict:
     scored = []
     disclaimers = 0
     for sentence in sentences(answer):
-        if is_disclaimer(sentence):
+        if not legacy and is_disclaimer(sentence):
             disclaimers += 1
             continue
         refs = cited_refs(sentence, answer, default_doc=source)
@@ -178,7 +197,7 @@ def evaluate_one(result: dict, use_full_page: bool = True) -> dict:
             evidence = " ".join(page_text(doc or source, page) for doc, page in refs)
         else:
             evidence = " ".join(by_page.get(page, "") for page in pages)
-        value = coverage(sentence, evidence) if evidence else 0.0
+        value = coverage(sentence, evidence, stem=not legacy) if evidence else 0.0
         scored.append({"sentence": sentence, "pages": pages, "coverage": round(value, 3),
                        "supported": value >= SUPPORT_THRESHOLD})
     if not scored:
@@ -195,6 +214,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Measure answer faithfulness against cited passages")
     parser.add_argument("--limit", type=int, default=0, help="only the first N answerable questions")
     parser.add_argument("--threshold", type=float, default=SUPPORT_THRESHOLD)
+    parser.add_argument("--legacy", action="store_true",
+                        help="score the old way: count disclaimers, no stemming, and print both")
+    parser.add_argument("--dump", action="store_true",
+                        help="print every sentence with its pages, coverage and missing words")
     args = parser.parse_args()
 
     from src import config
@@ -211,7 +234,7 @@ def main() -> None:
     if args.limit:
         answerable = answerable[: args.limit]
 
-    rows, rates = [], []
+    rows, rates, legacy_rates = [], [], []
     for item in answerable:
         result = answer_question(item["question"])
         if result["mode"] == "no_answer":
@@ -220,7 +243,25 @@ def main() -> None:
                          "disclaimers_excluded": 0, "note": "refused"})
             print(f"{item['id']}  refused")
             continue
-        scored = evaluate_one(result)
+        scored = evaluate_one(result, legacy=args.legacy)
+        if args.legacy:
+            modern = evaluate_one(result, legacy=False)
+            if modern["rate"] is not None:
+                legacy_rates.append(modern["rate"])
+        if args.dump:
+            print(f"\n--- {item['id']}: {item['question']}")
+            for sentence in sentences(result.get("answer", "")):
+                refs = cited_refs(sentence, result.get("answer", ""),
+                                  default_doc=(result.get("passages") or [{}])[0].get("source", ""))
+                evidence = " ".join(page_text(doc or (result.get("passages") or [{}])[0].get("source", ""), page)
+                                    for doc, page in refs)
+                value = coverage(sentence, evidence, stem=not args.legacy) if evidence else 0.0
+                tag = "excluded" if (not args.legacy and is_disclaimer(sentence)) else f"{value:.3f}"
+                missing = missing_tokens(sentence, evidence)[:8] if evidence else []
+                pages = ",".join(str(page) for _, page in refs) or "none"
+                print(f"  [{tag:>8}] p.{pages:<8} {sentence[:150]}")
+                if missing and tag != "excluded":
+                    print(f"             missing: {', '.join(missing)}")
         rows.append({
             "id": item["id"], "question": item["question"],
             "sentences": scored["sentences"], "supported": scored["supported"],
@@ -249,6 +290,11 @@ def main() -> None:
     excluded = sum(row.get("disclaimers_excluded", 0) or 0 for row in rows)
     if excluded:
         print(f"disclaimers set aside   {excluded} (no claim about the law)")
+    if args.legacy and legacy_rates:
+        print(f"legacy mean             {100 * statistics.mean(legacy_rates):.1f}%  "
+              f"(disclaimers counted, no stemming) over {len(legacy_rates)} questions")
+        print(f"current mean            {100 * statistics.mean(rates):.1f}%  "
+              f"(disclaimers and meta sentences set aside) over {len(rates)} questions")
     print(f"per-sentence detail     {OUT.relative_to(ROOT)}")
     print("lexical proxy: catches invented specifics, not inverted meaning")
 
