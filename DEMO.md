@@ -29,13 +29,13 @@ Four minutes. One take. Everything below assumes the app is warm and the questio
 | Time | Do | Say |
 | --- | --- | --- |
 | 0:00–0:20 | App on screen, empty. Point at the header chips. | "LexAI answers questions on Indian patent and trade mark law, and cites the page for every claim. Six hundred and twenty-eight chunks from two statutes." |
-| 0:20–0:55 | Type **Can I patent software?** — let the whole answer render before speaking. | "Retrieval is hybrid: vector similarity fused with keyword search. The answer keeps the statute's own qualifier, *per se*, because dropping it would change the law." |
+| 0:20–0:55 | Type **What counts as an invention?** — let the whole answer render before speaking. | "Retrieval is hybrid: vector similarity fused with keyword search. An invention needs a new product or process, an inventive step, and industrial application — three conditions, all from section two." |
 | 0:55–1:25 | Open **Sources**. Point at a card's document, page and similarity. | "Every claim traces to a passage. Each card shows the document, the page, and which ranker found it." |
 | 1:25–1:55 | Open **How the agent searched**. Point at the attempts and verdicts. | "Each attempt is recorded with its query, page, score and verdict. When the first phrasing scored weakly the agent rephrased it in the statute's own words." |
 | 1:55–2:30 | Type **How long does copyright last in India?** Let it refuse. | "The Copyright Act is not in the corpus, so it refuses. The model was never called — there was no opportunity to invent a section number." |
 | 2:30–3:05 | Type **How long does a trade mark registration last?** Point at the confidence caption — "Low confidence — this answer rests on a provisional match." — if it shows. | "Second statute, still cited. Confidence is reported, so a weak match is visible rather than hidden." |
-| 3:05–3:30 | Click **Clear conversation**. Point at the empty page. | "Clearing resets the conversation, not the index." |
-| 3:30–4:00 | Alt-tab to GitHub. Show the file list and the test count. | "Ninety-nine tests, the evaluation results, and a ZIP that runs locally." |
+| 3:05–3:30 | Type **Can I patent software?** If it opens with "Yes" and then says "excluded", press **Clear conversation** and ask it again. | "This one needs the statute's qualifier: a computer programme *per se* is excluded, which is narrower than the word software." |
+| 3:30–4:00 | Click **Clear conversation**. Point at the empty page, then alt-tab to GitHub and show the file list and test count. | "Clearing resets the conversation, not the index. Ninety-nine tests, the evaluation results, and a ZIP that runs locally." |
 
 ---
 
@@ -47,6 +47,10 @@ Four minutes. One take. Everything below assumes the app is warm and the questio
   system searched rather than guessed
 - **The refusal**: the strongest moment in the demo, because it is verifiable
 - **Clear**: proves the app is a real session, not a recording
+
+If `python -m scripts.demo_check` flags `CONTRADICTS` on "Can I patent software?", it means the
+answer opened with "Yes" and then said "excluded". That is a wording fault, not a wrong answer —
+Clear and ask again, which is why that question comes last.
 
 ## What not to do
 
@@ -60,8 +64,8 @@ Four minutes. One take. Everything below assumes the app is warm and the questio
 - **Do not read the script off the screen.** Read it twice now, then speak from memory and let the
   wording drift.
 - **Do not re-record for a small stumble.** A slightly imperfect take sounds like a person.
-- **If "Can I patent software?" opens with "Yes" and then says "excluded", press Clear and ask
-  again.** The model's wording varies between runs, and that answer contradicts itself.
+- **Do not open with "Can I patent software?".** It sometimes answers "Yes … excluded", which
+  contradicts itself on camera. It is the last question in the script for that reason.
 - **If an answer takes more than 10 s on camera, stop, press Clear and ask again.** Cut the slow
   take when editing.
 

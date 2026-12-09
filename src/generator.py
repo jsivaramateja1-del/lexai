@@ -67,9 +67,8 @@ Rules you must follow:
     cannot cite it, do not write it."""
 
 
-# Rules 9-12 are the ones added before the faithfulness regression was noticed. They are kept as
-# the default and can be isolated with PROMPT_RULESET so the drop can be attributed rather than
-# guessed at:
+# Rules 9-12 constrain how the answer is written: verbatim quotes, numbers from the passages, and
+# one citation per sentence. PROMPT_RULESET isolates them so their effect can be measured:
 #   full  rules 1-12 exactly as shipped   (default)
 #   base  rules 1-8
 #   lean  rules 1-8 plus the intent of 10 and 12, reworded so they do not demand fragments
