@@ -248,17 +248,15 @@ def header() -> None:
 def sidebar() -> None:
     with st.sidebar:
         st.header("Appearance")
-        choice = st.radio(
+        # keyed, so Streamlit owns the value; no manual rerun and no state edit mid-run
+        st.radio(
             "Theme",
             options=["dark", "light"],
-            index=0 if current_theme() == "dark" else 1,
+            key="theme",
             horizontal=True,
             label_visibility="collapsed",
             help="Switch between the dark and light palettes.",
         )
-        if choice != current_theme():
-            st.session_state.theme = choice
-            st.rerun()
 
         st.divider()
         st.header("Knowledge base")
@@ -277,9 +275,14 @@ def sidebar() -> None:
             st.error(f"Vector store unavailable: {exc}")
 
         st.write("")
-        if st.button("Clear conversation", use_container_width=True):
-            st.session_state.messages = []
-            st.rerun()
+        # a callback, so the clear happens before the page renders - not in the middle of a run
+        st.button(
+            "Clear conversation",
+            key="clear-conversation",
+            use_container_width=True,
+            on_click=clear_conversation,
+            disabled=st.session_state.get("busy", False),
+        )
 
         st.write("")
         st.header("How it answers")
@@ -349,25 +352,33 @@ def trace_panel(result: dict) -> None:
         st.markdown("".join(rows), unsafe_allow_html=True)
 
 
-def suggestions() -> None:
-    st.markdown(
-        "<div class='lex-empty'>Ask a question in plain language. The assistant answers only "
-        "from the ingested documents and cites the page. If the documents do not cover it, "
-        "it will say so.</div>",
-        unsafe_allow_html=True,
-    )
-    st.write("")
-    examples = [
-        "What is not patentable?",
-        "Can I patent software?",
-        "What counts as an invention?",
-        "What rights does a patent give me?",
-    ]
-    columns = st.columns(2)
-    for index, example in enumerate(examples):
-        if columns[index % 2].button(example, key=f"sug-{index}", use_container_width=True):
-            st.session_state.pending = example
-            st.rerun()
+EXAMPLES = [
+    "What is not patentable?",
+    "Can I patent software?",
+    "What counts as an invention?",
+    "What rights does a patent give me?",
+]
+
+
+# ------------------------------------------------------------------ session state
+def init_state() -> None:
+    """Every key the app touches, initialised once, before anything reads it."""
+    st.session_state.setdefault("messages", [])
+    st.session_state.setdefault("pending_question", None)
+    st.session_state.setdefault("busy", False)
+    st.session_state.setdefault("theme", "dark")
+
+
+def queue_question(question: str) -> None:
+    """The only way a question enters the app: buttons and the chat box both call this."""
+    st.session_state.pending_question = question
+
+
+def clear_conversation() -> None:
+    """Reset everything the conversation owns. Runs before the page renders, by design."""
+    st.session_state.messages = []
+    st.session_state.pending_question = None
+    st.session_state.busy = False
 
 
 # Streamlit treats a non-emoji string as an image path: "§" raised
@@ -391,73 +402,111 @@ def avatar(role: str):
         return None
 
 
+def suggestions() -> None:
+    """The example questions. Always available, so a second example can be tried at any time."""
+    if not st.session_state.messages:
+        st.markdown(
+            "<div class='lex-empty'>Ask a question in plain language. The assistant answers only "
+            "from the ingested documents and cites the page. If the documents do not cover it, "
+            "it will say so.</div>",
+            unsafe_allow_html=True,
+        )
+        st.write("")
+    busy = st.session_state.get("busy", False)
+    columns = st.columns(2)
+    for index, example in enumerate(EXAMPLES):
+        columns[index % 2].button(
+            example,
+            key=f"sug-{index}",
+            use_container_width=True,
+            on_click=queue_question,
+            args=(example,),
+            disabled=busy,
+        )
+
+
+# --------------------------------------------------------------------- rendering
 def render_message(message: dict) -> None:
+    """Draw one stored message. Everything on screen comes from session state."""
     with st.chat_message(message["role"], avatar=avatar(message["role"])):
         st.markdown(message["content"])
+
         if message.get("sources"):
             source_cards(message["passages"], message.get("question", ""),
                          message.get("evidence_query", ""))
         if message.get("trace"):
             trace_panel(message)
+        if message.get("mode"):
+            st.caption(
+                f"{message['mode']} · retrieval {message.get('retrieval_ms', 0)} ms · "
+                f"model {message.get('llm_ms', 0)} ms · total {message.get('total_ms', 0)} ms"
+            )
+        if message.get("confidence") == "low":
+            st.caption("Low confidence — this answer rests on a provisional match.")
+        if message.get("error"):
+            st.caption(f"error: {str(message['error'])[:220]}")
+
+        query_id = message.get("query_id")
+        if message["role"] == "assistant" and query_id:
+            left, right, _ = st.columns([1, 1, 6])
+            if left.button("Helpful", key=f"up-{query_id}", use_container_width=True):
+                set_feedback(query_id, "up")
+                st.toast("Feedback saved")
+            if right.button("Not helpful", key=f"down-{query_id}", use_container_width=True):
+                set_feedback(query_id, "down")
+                st.toast("Feedback saved")
 
 
-def run(question: str) -> None:
-    st.session_state.messages.append({"role": "user", "content": question})
-    with st.chat_message("user", avatar=avatar("user")):
-        st.markdown(question)
+# --------------------------------------------------------------------- the pipeline
+def ask(question: str) -> dict:
+    """Run the pipeline. Never raises: a failure becomes a result the UI can render."""
+    try:
+        return answer_question(question, history=list(st.session_state.messages))
+    except Exception as exc:                                     # noqa: BLE001
+        return {"__error__": f"{type(exc).__name__}: {exc}"}
 
-    with st.chat_message("assistant", avatar=avatar("assistant")):
-        with st.spinner("Searching the documents …"):
-            try:
-                result = answer_question(question, history=st.session_state.messages[:-1])
-            except Exception as exc:                              # noqa: BLE001
-                st.error(f"Something went wrong: {exc}")
-                return
 
-        st.markdown(result["answer"])
-        source_cards(result["passages"], question, result.get("evidence_query", ""))
-        trace_panel(result)
-        st.caption(
-            f"{result['mode']} · retrieval {result['retrieval_ms']} ms · "
-            f"model {result['llm_ms']} ms · total {result['total_ms']} ms"
-        )
-        if result.get("error"):
-            st.caption(f"error: {result['error'][:220]}")
+def build_messages(question: str, result: dict) -> list[dict]:
+    """The two messages a question produces, in the shape the renderer expects."""
+    user = {"role": "user", "content": question}
 
-        left, right, _ = st.columns([1, 1, 6])
-        if left.button("Helpful", key=f"up-{result['query_id']}", use_container_width=True):
-            set_feedback(result["query_id"], "up")
-            st.toast("Feedback saved")
-        if right.button("Not helpful", key=f"down-{result['query_id']}", use_container_width=True):
-            set_feedback(result["query_id"], "down")
-            st.toast("Feedback saved")
-
-    st.session_state.messages.append(
-        {
+    if "__error__" in result:
+        assistant = {
             "role": "assistant",
-            "content": result["answer"],
-            "question": question,
-            "evidence_query": result.get("evidence_query", ""),
-            "sources": result["sources"],
-            "passages": result["passages"],
-            "trace": result.get("trace", []),
+            "content": "Something went wrong while answering that question. "
+                       "The error is shown below.",
+            "error": result["__error__"],
+            "query_id": f"error-{abs(hash(question)) % 10**8}",
         }
-    )
+        return [user, assistant]
+
+    assistant = {
+        "role": "assistant",
+        "content": result.get("answer") or "(the pipeline returned no text)",
+        "question": question,
+        "evidence_query": result.get("evidence_query", ""),
+        "sources": result.get("sources", []),
+        "passages": result.get("passages", []),
+        "trace": result.get("trace", []),
+        "mode": result.get("mode", ""),
+        "retrieval_ms": result.get("retrieval_ms", 0),
+        "llm_ms": result.get("llm_ms", 0),
+        "total_ms": result.get("total_ms", 0),
+        "confidence": result.get("confidence", ""),
+        "error": result.get("error", ""),
+        "query_id": result.get("query_id", ""),
+    }
+    return [user, assistant]
 
 
+# --------------------------------------------------------------------------- page
 def main() -> None:
+    init_state()
+
     header()
     warm_embeddings()
     ensure_index()
     sidebar()
-
-    if "messages" not in st.session_state:
-        st.session_state.messages = []
-
-    # A suggestion button queues its question and reruns. Consume the queue here, at the top of
-    # the run, so the question cannot be lost between the click and the render: previously it was
-    # popped at the bottom of main(), which meant the click depended on a second rerun landing.
-    queued = st.session_state.pop("pending", None)
 
     try:
         empty_index = retriever.stats()["chunks"] == 0
@@ -488,18 +537,31 @@ def main() -> None:
             "by design. General information, not legal advice."
         )
 
-    if not st.session_state.messages and not queued:
-        # Hide the examples while a queued question is being answered, so the page does not show
-        # the empty state and the answer at the same time.
-        suggestions()
+    # the examples stay on the page, so a second question can be tried without reloading
+    suggestions()
 
+    # every answer on screen comes from state, so it survives any rerun
     for message in st.session_state.messages:
         render_message(message)
 
-    typed = st.chat_input("Ask about patents or trade marks …")
-    question = queued or typed
-    if question:
-        run(question)
+    typed = st.chat_input("Ask about patents or trade marks …",
+                          disabled=st.session_state.get("busy", False))
+    if typed:
+        queue_question(typed)
+
+    # ---------------------------------------------------------------- one processing block
+    pending = st.session_state.get("pending_question")
+    if pending and not st.session_state.get("busy", False):
+        st.session_state.busy = True
+        try:
+            with st.spinner("Searching the documents …"):
+                result = ask(pending)
+        finally:
+            st.session_state.busy = False          # always resets, even if the pipeline raised
+
+        st.session_state.messages.extend(build_messages(pending, result))
+        st.session_state.pending_question = None
+        st.rerun()                                  # once, outside the spinner
 
 
 if __name__ == "__main__":
