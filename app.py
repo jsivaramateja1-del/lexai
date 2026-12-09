@@ -228,8 +228,6 @@ def header() -> None:
         unsafe_allow_html=True,
     )
 
-    st.caption(f"build {BUILD}")
-
     try:
         chunks = retriever.stats()["chunks"]
     except Exception:                                            # noqa: BLE001

@@ -14,3 +14,7 @@ headless = true
 
 [browser]
 gatherUsageStats = false
+
+[client]
+# Hides the Deploy button and the "running" menu while recording.
+toolbarMode = "minimal"
