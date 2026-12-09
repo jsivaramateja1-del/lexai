@@ -210,6 +210,11 @@ def current_theme() -> str:
 
 def header() -> None:
     st.markdown(build_css(current_theme()), unsafe_allow_html=True)
+    from src.generator import llm_available
+
+    if LLM_ENABLED and not llm_available():
+        # One line, no traceback: the app is fully usable in quote mode.
+        st.caption("No valid API key configured — answering with quoted statute passages.")
     st.markdown(
         """
         <div class="lex-head">
@@ -230,7 +235,12 @@ def header() -> None:
     except Exception:                                            # noqa: BLE001
         chunks = 0
 
-    mode = "LLM answers" if LLM_ENABLED else "quote mode"
+    # llm_available() also requires a key, so a deployment with no secret shows quote mode
+    # rather than claiming the model is in use.
+    from src.generator import llm_available
+
+    live_llm = llm_available()
+    mode = "LLM answers" if live_llm else "quote mode"
     agent_state = f"agent · up to {MAX_ATTEMPTS} searches" if AGENT_ENABLED else "single search"
     st.markdown(
         f"""
@@ -239,7 +249,7 @@ def header() -> None:
           <span class="chip"><b>{TOP_K}</b> passages per question</span>
           <span class="chip"><b>{MAX_DISTANCE}</b> refusal threshold</span>
           <span class="chip">{agent_state}</span>
-          <span class="chip {'on' if LLM_ENABLED else ''}">{mode}</span>
+          <span class="chip {'on' if live_llm else ''}">{mode}</span>
         </div>
         """,
         unsafe_allow_html=True,
@@ -268,7 +278,7 @@ def sidebar() -> None:
                 <div class="stat"><span>Chunks indexed</span><b>{info['chunks']}</b></div>
                 <div class="stat"><span>Collection</span><b>{html.escape(str(info['collection']))}</b></div>
                 <div class="stat"><span>Answer model</span><b>{html.escape(SARVAM_MODEL or 'not set')}</b></div>
-                <div class="stat"><span>Answer mode</span><b>{'LLM' if LLM_ENABLED else 'quote'}</b></div>
+                <div class="stat"><span>Answer mode</span><b>{'LLM' if llm_available() else 'quote'}</b></div>
                 """,
                 unsafe_allow_html=True,
             )
@@ -368,6 +378,10 @@ def init_state() -> None:
     st.session_state.setdefault("pending_question", None)
     st.session_state.setdefault("busy", False)
     st.session_state.setdefault("theme", "dark")
+    st.session_state.setdefault("truncated", False)
+
+
+MAX_QUESTION_CHARS = 1000
 
 
 def queue_question(question: str) -> None:
@@ -377,7 +391,15 @@ def queue_question(question: str) -> None:
     the following run draws the buttons and the chat box disabled. Setting it later meant the
     widgets were already drawn enabled and a second click was silently dropped.
     """
-    st.session_state.pending_question = question
+    text = (question or "").strip()
+    if not text:
+        return                                   # empty or whitespace: nothing happens, no error
+    if len(text) > MAX_QUESTION_CHARS:
+        text = text[:MAX_QUESTION_CHARS].rstrip()
+        st.session_state.truncated = True
+    else:
+        st.session_state.truncated = False
+    st.session_state.pending_question = text
     st.session_state.busy = True
 
 
@@ -574,6 +596,9 @@ def main() -> None:
         # render: the run ends in st.rerun(), and the question then appears once from messages.
         with st.chat_message("user", avatar=avatar("user")):
             st.markdown(pending)
+        if st.session_state.get("truncated"):
+            st.caption(f"Your question was longer than {MAX_QUESTION_CHARS} characters, "
+                       f"so it was shortened before searching.")
         with st.chat_message("assistant", avatar=avatar("assistant")):
             try:
                 with st.spinner("Searching the documents …"):

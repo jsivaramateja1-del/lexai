@@ -201,6 +201,30 @@ def run_new_cases(round_number: int) -> None:
            len(answers(at4)) == 1 and not at4.exception,
            f"{len(answers(at4))} answers, {len(at4.exception)} exceptions")
 
+    # E. input edge cases: empty, whitespace, very long, Hindi, Tamil, emoji
+    at5 = app()
+    ask_via_box(at5, "")
+    ask_via_box(at5, "   ")
+    record(f"r{round_number} 16 empty input does nothing",
+           at5.session_state["messages"] == [] and not at5.exception,
+           f"{len(at5.session_state['messages'])} messages")
+
+    at6 = app()
+    ask_via_box(at6, "x" * 1500)
+    asked = [m for m in at6.session_state["messages"] if m["role"] == "user"]
+    record(f"r{round_number} 17 long input is capped",
+           bool(asked) and len(asked[0]["content"]) <= 1000 and not at6.exception,
+           f"stored {len(asked[0]['content']) if asked else 0} chars")
+
+    at7 = app()
+    for text in ("\u092a\u0947\u091f\u0947\u0902\u091f \u0915\u094d\u092f\u093e \u0939\u0948",
+                 "\u0b95\u0bbe\u0baa\u0bcd\u0baa\u0bc1\u0bb0\u0bbf\u0bae\u0bc8 \u0b8e\u0ba9\u0bcd\u0bb1\u0bbe\u0bb2\u0bcd \u0b8e\u0ba9\u0bcd\u0ba9",
+                 "patent \U0001f600\u2705"):
+        ask_via_box(at7, text)
+    record(f"r{round_number} 18 hindi/tamil/emoji do not crash",
+           not at7.exception and len(answers(at7)) == 3,
+           f"{len(answers(at7))} answers, {len(at7.exception)} exceptions")
+
 
 for round_number in (1, 2, 3):
     run_flow_round(round_number)
