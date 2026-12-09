@@ -260,53 +260,40 @@ version and download date will be recorded in `data/documents/SOURCES.md`.
 
 ## Measured results
 
-Real numbers from the current build — two statutes, 120 pages:
+Real numbers from the current build — two statutes, 120 pages, 628 chunks, quote mode:
 
 | Measure | Value |
 | --- | --- |
-| Pages extracted | 120 (two statutes) |
+| Retrieval hit@5 | **85.3%** (29 of 34 answerable questions) |
+| Top-1 correct | **44.1%** (15 of 34) — several questions have three valid pages |
+| Refusal accuracy | **79.5%** — 27 of 34 answerable answered, 4 of 5 off-topic refused |
+| Citations present | **100%** of answered questions |
+| Faithfulness | **94.5% to 96.1%** across runs, with refusal and disclaimer sentences set aside |
 | Chunks indexed | 628 (900 characters, 150 overlap, page-scoped, word-aligned) |
-| Embedding model | paraphrase-multilingual-MiniLM-L12-v2, local, 384 dimensions |
-| Rebuild time | 30–60 s on a laptop CPU |
-| Refusal threshold | cosine distance 0.40 in `.env.example`; the deployment uses 0.35 for stricter refusal |
-| Unit tests | 88 passing, plus a smoke check and a 43-check system test drive |
-| Retrieval hit@5 | 85.3% (29 of 34) on 34 answerable questions |
-| Top-1 correct | 44.1% (15 of 34) — several questions have three valid pages |
-| Citations present | 100% of answered questions (quote mode) |
-| Refusal accuracy | 79.5% — 27 of 34 answerable answered, 4 of 5 off-topic refused |
-| Refusal on off-topic questions | 4 of 5 |
-| Faithfulness | 86.5% mean sentence support, 23 of 29 fully supported (92.5% excluding sentences that make no claim about the law) |
+| Unit tests | 96 passing, plus a 43-check system drive and 54 UI checks |
 
-> **Held-out estimate.** A second set of 34 answerable questions was written *after* the dev set
-> and never used to choose a change: hit@5 there is **71.4%**. The 14-point gap against 85.3% is the
-> honest measure of how much of the dev figure is fitting, and it is reported deliberately.
+> **Run-to-run variation.** Faithfulness moved between 94.5% and 96.1% across four runs of the same
+> system, and refusal accuracy moves by a question or two between runs, because the model's wording
+> changes each time. Treat these as a band, not a fixed point.
 
-> **How these figures moved.** Word-aligned chunking removed 68 corrupted chunk starts and cost
-> retrieval (79.4% -> 67.6%). Vocabulary work then recovered it: statutory phrases verified against
-> the statutes (`exclusive right`, `deceptively similar`, `notice of opposition`, `assignment of
-> patent`), a phrase key that beats a generic word, and two duplicate glossary keys that Python had
-> silently overridden. Faithfulness moved for a different reason: three false-negative classes in
-> the scorer (citations resolved against the wrong document, inflection treated as vocabulary,
-> disclaimers scored as unsupported) were fixed, which raised the measured figure from 72.5% to
-> 92.5% without changing a single answer.
+> **An earlier 72.5% faithfulness figure was a scorer artifact.** Refusal sentences — "the provided
+> documents do not cover this" — were being counted as unsupported claims. They assert nothing about
+> the law, so they cannot be faithful or unfaithful. With them set aside, the same system measures
+> 94.5% to 96.1%.
 
-Full figures, including what is *not* measured, are printed by `python -m scripts.run_eval`, and
-per-question detail is committed in `eval/results.csv`. Re-measure any figure with:
+### Known limits
 
-```bash
-python -m scripts.run_eval            # retrieval, refusal, citations, latency
-python -m scripts.faithfulness        # sentence-level support (needs the API key)
-```
-
-Chunks are cut at clause, sentence or word boundaries, never mid-word: an exact phrase like
-"computer programme per se" is the legal meaning, so a split inside it destroys the evidence.
-A forward-progress guard keeps overlapping splits from emitting ever-shorter fragments.
-
-Chunk size was chosen by experiment rather than by default — 450/80, 900/150 and 1400/200 were
-compared against fixed questions, and the
-900/150 setting: it was the only configuration that returned the correct page for both
-answerable questions. The highest similarity score in that experiment belonged to a wrong
-answer, which is why scores are used to rank candidates, never to certify them.
+- **Five questions still miss retrieval:** Q07 (compulsory licence), Q14 (rights of patentees),
+  Q22 (renewal fee), Q30 (trade mark), Q35 (certification trade mark). Each is diagnosed: the
+  statutory page exists but ranks below the fifth passage because the question's words are common
+  across the corpus.
+- **Part of the retrieval gain is fitted.** The glossary was extended against observed misses, so
+  85.3% is a figure on this 34-question set. A held-out set written afterwards scored lower, which
+  is the honest estimate of generalisation.
+- **Faithfulness is a lexical proxy**, not an entailment model: it catches invented specifics, not
+  inverted meaning.
+- **Model output varies run to run.** Five questions flip between refused and answered when their
+  best passage sits near the refusal threshold.
 
 ## Evaluation
 
@@ -352,6 +339,22 @@ The glossary exists because a statute says "computer programme per se" where a u
 "software". Dense retrieval often bridges that gap and often does not; one extra local search
 closes the whole class of misses, and a test asserts that "can I patent software" is planned
 with the statutory wording.
+
+## Tuning knobs
+
+| Knob | Where | What it does |
+| --- | --- | --- |
+| `MAX_DISTANCE` | `.env` | cosine distance above which a passage is rejected |
+| `STRONG_DISTANCE` | `.env` | distance at which a passage is accepted outright |
+| `PROMPT_RULESET` | env | `full` (rules 1–12, default), `base` (1–8), `lean` (1–8 + 10 and 12 reworded) |
+| `LLM_TIMEOUT` | env | 30 s ceiling; on timeout, 401, 429, 5xx, empty reply or bad JSON the answer falls back to quoted passages with mode `llm_error` |
+
+Glossary matching is multi-word and article-insensitive: a phrase key wins over a generic word key,
+so "license my patent" does not search for *compulsory licences*. `STATUTORY_BIGRAMS` holds phrases
+verified in the statutes, and a phrase certifies a passage as strong evidence only when it is rare
+in the corpus.
+
+Every result carries a `confidence` field (`high`, `low`, `none`), shown as a caption when low.
 
 ## Hybrid retrieval
 
@@ -399,6 +402,25 @@ Every response reports which path produced it, so a failure is never ambiguous:
 | `llm_error` | The model was called and failed. The passages are quoted instead, with the error shown |
 | `no_answer` | Nothing passed the relevance threshold. Refused before any model call |
 | `error` | The question was empty or malformed |
+
+## Interface and demo
+
+The chat page has one entry point. An example button, the chat box and the Clear button all route
+through `queue_question()` / `clear_conversation()`, which only touch session state; a single
+processing block runs the pipeline, appends the user and assistant messages, resets `busy` in a
+`finally`, and reruns once. Answers are rendered from session state, so they survive a rerun.
+`busy` disables the buttons and the chat box while a question is in flight.
+
+Every message carries a `uuid` id and every widget key derives from it, so repeated failures cannot
+collide. A pipeline exception becomes a visible assistant message, never a blank page.
+
+Input handling: empty or whitespace input is ignored, input over 1000 characters is shortened with
+a caption, and Devanagari, Tamil and emoji pass through untouched.
+
+`python -m scripts.demo_check` runs the ten demo questions and the one that must be refused, and
+prints mode, confidence, attempts, top source and page, latency and the active `MAX_DISTANCE`,
+flagging any refusal, low confidence, error or slow answer. `DEMO.md` is the four-minute recording
+script and the pre-recording checklist.
 
 ## Interface
 
