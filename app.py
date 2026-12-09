@@ -454,6 +454,11 @@ def main() -> None:
     if "messages" not in st.session_state:
         st.session_state.messages = []
 
+    # A suggestion button queues its question and reruns. Consume the queue here, at the top of
+    # the run, so the question cannot be lost between the click and the render: previously it was
+    # popped at the bottom of main(), which meant the click depended on a second rerun landing.
+    queued = st.session_state.pop("pending", None)
+
     try:
         empty_index = retriever.stats()["chunks"] == 0
     except Exception:                                            # noqa: BLE001
@@ -483,15 +488,16 @@ def main() -> None:
             "by design. General information, not legal advice."
         )
 
-    if not st.session_state.messages:
+    if not st.session_state.messages and not queued:
+        # Hide the examples while a queued question is being answered, so the page does not show
+        # the empty state and the answer at the same time.
         suggestions()
 
     for message in st.session_state.messages:
         render_message(message)
 
-    pending = st.session_state.pop("pending", None)
     typed = st.chat_input("Ask about patents or trade marks …")
-    question = pending or typed
+    question = queued or typed
     if question:
         run(question)
 
