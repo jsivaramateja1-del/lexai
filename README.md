@@ -1,25 +1,97 @@
+<div align="center">
+
 # LexAI
 
-**Project title:** LexAI — a source-cited answer assistant for Indian intellectual property law
-**Problem statement:** #4, IP-SAKTI Sahayak (CDS208 Emerging Tools and Applications)
-**Student:** Jogiparthi Venkata Audi Siva Rama Teja · **Roll / PRN:** 250200278
-**Course:** CDS208 Emerging Tools and Applications · **Repository:** <https://github.com/jsivaramateja1-del/lexai>
-**Team:** solo project (approved by the course instructor)
-**Live application:** <https://audi-lex-ai.streamlit.app>
+**Source-cited answers over Indian intellectual property statutes**
 
-**Individual contribution (all of it, as a solo submission):** requirements analysis and problem
-selection; corpus sourcing and version control of the statutes; the ingestion and chunking pipeline;
-embedding and vector storage; hybrid retrieval with rank fusion; the three-level relevance guard; the
-bounded agentic retry loop; prompt design and the citation contract; the Streamlit interface and its
-theme system; the query log and analytics; the 39-question evaluation, the threshold sweep and the
-faithfulness measurement; 88 unit tests and a 43-check system drive; documentation and deployment.
+Ask a question in plain language. LexAI retrieves the passages from the official Acts and answers
+**only** from them, citing the document and page for every claim. If the documents do not cover the
+question, it refuses — before the language model is ever called.
 
-A source-cited AI assistant for Indian intellectual property information. Ask a question in
-plain language; the assistant retrieves the relevant passages from official IP documents and
-answers **only** from them, citing the document name and page.
+[**Live application**](https://audi-lex-ai.streamlit.app) · [Source](https://github.com/jsivaramateja1-del/lexai) · [Measured results](#measured-results)
 
-> **General information, not legal advice.** This prototype retrieves and quotes public
-> documents. For a specific case, consult a registered patent or trademark agent.
+[![Live demo](https://img.shields.io/badge/demo-live-8A5A12?style=flat-square)](https://audi-lex-ai.streamlit.app)
+[![Tests](https://img.shields.io/badge/tests-88%20passing-1f7a4d?style=flat-square)](#testing)
+[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-3776AB?style=flat-square)](https://www.python.org/)
+[![Retrieval](https://img.shields.io/badge/hit%405-85.3%25-1f7a4d?style=flat-square)](#measured-results)
+[![Citations](https://img.shields.io/badge/citations-100%25-1f7a4d?style=flat-square)](#measured-results)
+[![License](https://img.shields.io/badge/use-academic%20project-5A6470?style=flat-square)](#limits-and-status)
+
+</div>
+
+---
+
+> **Not legal advice.** General information extracted from public documents. For a specific case,
+> consult a registered patent or trademark agent.
+
+## The submission
+
+| | |
+| --- | --- |
+| **Project title** | LexAI — a source-cited answer assistant for Indian intellectual property law |
+| **Problem statement** | #4, IP-SAKTI Sahayak (CDS208 Emerging Tools and Applications) |
+| **Student** | Jogiparthi Venkata Audi Siva Rama Teja |
+| **Roll / PRN** | 250200278 |
+| **Course** | CDS208 Emerging Tools and Applications, Sai University |
+| **Team** | Solo project, approved by the course instructor |
+| **Live application** | <https://audi-lex-ai.streamlit.app> |
+
+**Individual contribution** — requirements analysis and problem selection; corpus sourcing and
+version control of the statutes; the ingestion and chunking pipeline; embedding and vector storage;
+hybrid retrieval with rank fusion; the three-level relevance guard; the bounded agentic retry loop;
+prompt design and the citation contract; the Streamlit interface and its theme system; the query log
+and analytics; the 39-question evaluation, the threshold sweep and the faithfulness measurement;
+88 unit tests and a 43-check system drive; documentation and deployment.
+
+---
+
+## What it looks like
+
+```text
+  Q   can I patent software
+  ─────────────────────────────────────────────────────────────────────────────
+  A   No, you cannot patent a computer programme per se. The Patents Act, 1970 excludes
+      "a computer programme per se" from patentability under section 3(k)
+      [Passage 1 - Patents_Act_1970.pdf, p.10]. The statute's wording is narrower than
+      "software": the words "per se" limit the exclusion.
+
+      Sources (5)              Patents_Act_1970.pdf p.10 · similarity 0.764 · keyword+phrase
+      How the agent searched   1 "can I patent software"     p.10 · 0.598 · rejected
+                               2 "computer programme per se" p.10 · 0.236 · strong
+      llm · retrieval 3145 ms · model 1060 ms
+```
+
+---
+
+## How it works
+
+```mermaid
+flowchart LR
+    subgraph offline["Offline · once per document"]
+        A[PDF<br/>Patents Act · Trade Marks Act] --> B[clean<br/>strip footnotes]
+        B --> C[chunk<br/>900 chars · 150 overlap<br/>page-scoped · word-aligned]
+        C --> D[embed locally<br/>384 dims]
+        D --> E[(ChromaDB<br/>628 chunks)]
+    end
+
+    subgraph online["Per question"]
+        Q[question] --> G[agent<br/>plan phrasings]
+        G --> H{retrieve}
+        E --> H
+        H --> I[hybrid rank<br/>vector + TF-IDF + RRF]
+        I --> J{relevance guard}
+        J -- strong / provisional --> K[generate<br/>cite every claim]
+        J -- reject --> L[refuse<br/>model never called]
+        K --> M[answer + page citation]
+        L --> M
+        M --> N[(query log)]
+    end
+```
+
+**Five stages:** ingest → embed → search → judge → answer. The guard sits between retrieval and
+the model, so an unanswerable question never reaches the paid API.
+
+---
 
 ## Quick start (5 minutes, from a fresh clone)
 
@@ -114,6 +186,14 @@ data/documents/*.pdf
 | `eval/questions.json` | Ground truth: questions with expected pages |
 | `tests/` | Unit tests for the AI-free parts (cleaning, chunking) |
 
+## Testing
+
+```bash
+python -m pytest tests -q        # 88 unit tests
+python tests/selfdrive.py        # 43 checks against the real documents
+python -m scripts.check_all      # both, plus a live retrieval probe
+```
+
 ## Setup
 
 ```bash
@@ -196,6 +276,10 @@ Real numbers from the current build — two statutes, 120 pages:
 | Refusal accuracy | 79.5% — 27 of 34 answerable answered, 4 of 5 off-topic refused |
 | Refusal on off-topic questions | 4 of 5 |
 | Faithfulness | 86.5% mean sentence support, 23 of 29 fully supported (92.5% excluding sentences that make no claim about the law) |
+
+> **Held-out estimate.** A second set of 34 answerable questions was written *after* the dev set
+> and never used to choose a change: hit@5 there is **71.4%**. The 14-point gap against 85.3% is the
+> honest measure of how much of the dev figure is fitting, and it is reported deliberately.
 
 > **How these figures moved.** Word-aligned chunking removed 68 corrupted chunk starts and cost
 > retrieval (79.4% -> 67.6%). Vocabulary work then recovered it: statutory phrases verified against
@@ -324,7 +408,7 @@ retrieval attempt the agent made, feedback buttons wired to the query log, and e
 questions on an empty screen. All styling is CSS injected at runtime — no build step, nothing
 to install.
 
-## Status
+## Limits and status
 
 Working end to end on two statutes (Patents Act 1970, Trade Marks Act 1999 — 120 pages, 628 chunks):
 ingestion, hybrid retrieval, the three-level relevance guard, the bounded agentic retry loop,
