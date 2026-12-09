@@ -23,6 +23,7 @@ from src.config import (
     LLM_ENABLED,
     LLM_MAX_TOKENS,
     LLM_TEMPERATURE,
+    LLM_BUDGET_S,
     LLM_TIMEOUT,
     SARVAM_API_KEY,
     SARVAM_API_URL,
@@ -160,9 +161,14 @@ def _extract_text(payload: dict) -> str:
     raise ValueError(f"Could not find answer text in response keys: {list(payload)}")
 
 
-def call_llm(messages: list[dict], retries: int = 1) -> dict:
-    """POST the messages to the provider. Returns {'text', 'latency_s', 'error'}."""
+def call_llm(messages: list[dict], retries: int = 1, budget_s: float | None = None) -> dict:
+    """POST the messages to the provider. Returns {'text', 'latency_s', 'error'}.
+
+    `budget_s` bounds the whole call, retries included, so a retry can never start once the budget
+    is spent. Each attempt's read timeout is the smaller of LLM_TIMEOUT and what is left.
+    """
     started = time.perf_counter()
+    budget = LLM_BUDGET_S if budget_s is None else max(0.0, budget_s)
     payload = {
         "model": SARVAM_MODEL,
         "messages": messages,
@@ -176,12 +182,16 @@ def call_llm(messages: list[dict], retries: int = 1) -> dict:
 
     last_error = ""
     for attempt in range(retries + 1):
+        remaining = budget - (time.perf_counter() - started)
+        if remaining <= 1.0:
+            last_error = last_error or f"Time budget of {budget:.0f}s exhausted"
+            break
         try:
             response = requests.post(
                 SARVAM_API_URL, json=payload, headers=headers,
                 # (connect, read): a dead network or a bad DNS answer should fail in
                 # seconds, not hang for the length of the read timeout.
-                timeout=(5, LLM_TIMEOUT),
+                timeout=(5, max(1.0, min(LLM_TIMEOUT, remaining))),
             )
             if response.status_code == 429 or response.status_code >= 500:
                 last_error = f"HTTP {response.status_code}: {response.text[:200]}"
@@ -195,7 +205,7 @@ def call_llm(messages: list[dict], retries: int = 1) -> dict:
                 "error": "",
             }
         except requests.Timeout:
-            last_error = f"Request timed out after {LLM_TIMEOUT}s"
+            last_error = f"Request timed out (budget {budget:.0f}s, cap {LLM_TIMEOUT}s)"
         except requests.RequestException as exc:
             last_error = f"Network error: {exc}"
         except ValueError as exc:

@@ -84,8 +84,13 @@ SARVAM_MODEL = os.getenv("SARVAM_MODEL", "")
 LLM_ENABLED = os.getenv("LLM_ENABLED", "false").lower() == "true"
 LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0.1"))
 LLM_MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "700"))
-# 30 s is the ceiling for a demo: a slower reply is worse than a quote fallback.
-LLM_TIMEOUT = int(os.getenv("LLM_TIMEOUT", "30"))
+# A slower reply is worse on camera than a quote fallback, so the ceiling is enforced here rather
+# than trusted to the environment: a local .env with LLM_TIMEOUT=60 must not override it.
+LLM_TIMEOUT = min(int(os.getenv("LLM_TIMEOUT", "15")), 30)
+
+# Total wall-clock budget per question, across every model call including retries and the
+# pipeline's corrective second call. The worst case stays under 30 s.
+LLM_BUDGET_S = int(os.getenv("LLM_BUDGET_S", "25"))
 
 DISCLAIMER = (
     "This is general information extracted from public documents, "

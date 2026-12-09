@@ -57,7 +57,7 @@ def test_llm_mode_when_the_model_answers(monkeypatch):
     monkeypatch.setattr(pipeline.generator, "llm_available", lambda: True)
     monkeypatch.setattr(
         pipeline.generator, "call_llm",
-        lambda messages, retries=2: {"text": "Frivolous inventions are not patentable.",
+        lambda messages, retries=2, **kwargs: {"text": "Frivolous inventions are not patentable.",
                                      "latency_s": 0.4, "error": ""},
     )
     result = pipeline.answer_question("what is not patentable")
@@ -72,7 +72,7 @@ def test_model_failure_is_reported_distinctly(monkeypatch):
     monkeypatch.setattr(pipeline.generator, "llm_available", lambda: True)
     monkeypatch.setattr(
         pipeline.generator, "call_llm",
-        lambda messages, retries=2: {"text": "", "latency_s": 1.0, "error": "HTTP 403"},
+        lambda messages, retries=2, **kwargs: {"text": "", "latency_s": 1.0, "error": "HTTP 403"},
     )
     result = pipeline.answer_question("what is not patentable")
     assert result["mode"] == "llm_error"
@@ -147,7 +147,7 @@ def test_a_refusal_is_retried_once_when_the_evidence_is_strong(monkeypatch):
 
     calls = {"n": 0}
 
-    def call_llm(messages, retries=2):
+    def call_llm(messages, retries=2, **kwargs):
         calls["n"] += 1
         if calls["n"] == 1:
             return {"text": "The provided documents do not cover this.", "latency_s": 0.2, "error": ""}
@@ -166,7 +166,7 @@ def test_the_retry_is_not_repeated_forever(monkeypatch):
     monkeypatch.setattr(pipeline.generator, "llm_available", lambda: True)
     calls = {"n": 0}
 
-    def call_llm(messages, retries=2):
+    def call_llm(messages, retries=2, **kwargs):
         calls["n"] += 1
         return {"text": "The provided documents do not cover this.", "latency_s": 0.1, "error": ""}
 
@@ -182,7 +182,7 @@ def test_a_refusal_in_words_is_not_counted_as_an_answer(monkeypatch):
     monkeypatch.setattr(pipeline.generator, "llm_available", lambda: True)
     monkeypatch.setattr(
         pipeline.generator, "call_llm",
-        lambda messages, retries=2: {
+        lambda messages, retries=2, **kwargs: {
             "text": "The provided documents do not cover this. I can only answer from the ingested IP documents.",
             "latency_s": 0.2, "error": ""},
     )

@@ -12,7 +12,7 @@ from __future__ import annotations
 import time
 
 from src import agent, generator
-from src.config import DISCLAIMER, TOP_K
+from src.config import DISCLAIMER, LLM_BUDGET_S, TOP_K
 from src.logger import log_query, new_query_id
 
 MAX_QUESTION_CHARS = 600
@@ -84,8 +84,12 @@ def answer_question(
     # 3. Generate (LLM if configured, otherwise verbatim quotes)
     llm_ms = 0
     if generator.llm_available():
+        # One budget for the whole question: the corrective second call draws from what is left.
+        import time as _time
+
+        deadline = _time.perf_counter() + LLM_BUDGET_S
         messages = generator.build_messages(question, hits, history)
-        reply = generator.call_llm(messages)
+        reply = generator.call_llm(messages, budget_s=deadline - _time.perf_counter())
         llm_ms = int(reply["latency_s"] * 1000)
         text = (reply["text"] or "").strip()
         refused = generator.REFUSAL_MARKER in text.lower()[:120]
@@ -96,7 +100,8 @@ def answer_question(
             nudge_messages = messages + [
                 {"role": "user", "content": generator.NUDGE}
             ]
-            second = generator.call_llm(nudge_messages)
+            second = generator.call_llm(nudge_messages,
+                                        budget_s=max(0.0, deadline - _time.perf_counter()))
             llm_ms += int(second["latency_s"] * 1000)
             if not second["error"] and second["text"] and \
                     generator.REFUSAL_MARKER not in second["text"].lower()[:120]:

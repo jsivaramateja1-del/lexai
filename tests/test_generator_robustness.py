@@ -59,6 +59,28 @@ def test_timeout_falls_back_with_an_error(monkeypatch):
     assert "timed out" in reply["error"].lower()
 
 
+def test_env_value_of_60_is_capped_to_30(monkeypatch):
+    """A local .env must not be able to raise the ceiling above 30 s."""
+    import importlib
+
+    from src import config as config_module
+
+    monkeypatch.setenv("LLM_TIMEOUT", "60")
+    reloaded = importlib.reload(config_module)
+    assert reloaded.LLM_TIMEOUT <= 30
+    monkeypatch.delenv("LLM_TIMEOUT", raising=False)
+    importlib.reload(config_module)
+
+
+def test_budget_stops_a_retry(monkeypatch):
+    """With no budget left, no further attempt is started."""
+    calls = patch_post(monkeypatch, lambda n, kwargs: FakeResponse(429, text="rate limited"))
+    reply = generator.call_llm([{"role": "user", "content": "hi"}], budget_s=0.0)
+    assert reply["text"] == ""
+    assert "budget" in reply["error"].lower()
+    assert calls["n"] == 0, "no attempt should start once the budget is spent"
+
+
 def test_timeout_is_at_most_thirty_seconds(monkeypatch):
     seen = {}
 
