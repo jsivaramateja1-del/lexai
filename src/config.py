@@ -84,7 +84,8 @@ SARVAM_MODEL = os.getenv("SARVAM_MODEL", "")
 LLM_ENABLED = os.getenv("LLM_ENABLED", "false").lower() == "true"
 LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0.1"))
 LLM_MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "700"))
-LLM_TIMEOUT = int(os.getenv("LLM_TIMEOUT", "60"))
+# 30 s is the ceiling for a demo: a slower reply is worse than a quote fallback.
+LLM_TIMEOUT = int(os.getenv("LLM_TIMEOUT", "30"))
 
 DISCLAIMER = (
     "This is general information extracted from public documents, "

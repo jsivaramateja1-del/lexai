@@ -102,6 +102,11 @@ def answer_question(
                     generator.REFUSAL_MARKER not in second["text"].lower()[:120]:
                 reply = second
 
+        if not reply["error"] and not (reply.get("text") or "").strip():
+            # A 200 response with no usable text is a failure like any other: without this the
+            # app showed an empty assistant bubble.
+            reply = dict(reply, error="empty reply from the model")
+
         if reply["error"]:
             # Distinct mode, so the UI and the log can tell "the model was never
             # called" apart from "the model was called and failed".

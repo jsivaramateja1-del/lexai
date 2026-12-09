@@ -160,7 +160,7 @@ def _extract_text(payload: dict) -> str:
     raise ValueError(f"Could not find answer text in response keys: {list(payload)}")
 
 
-def call_llm(messages: list[dict], retries: int = 2) -> dict:
+def call_llm(messages: list[dict], retries: int = 1) -> dict:
     """POST the messages to the provider. Returns {'text', 'latency_s', 'error'}."""
     started = time.perf_counter()
     payload = {
