@@ -17,6 +17,7 @@ from __future__ import annotations
 BUILD = "2026-12-08"
 
 import html
+import uuid
 
 import streamlit as st
 
@@ -370,8 +371,14 @@ def init_state() -> None:
 
 
 def queue_question(question: str) -> None:
-    """The only way a question enters the app: buttons and the chat box both call this."""
+    """The only way a question enters the app: buttons and the chat box both call this.
+
+    `busy` is set here, not in the processing block. Callbacks run before the page renders, so
+    the following run draws the buttons and the chat box disabled. Setting it later meant the
+    widgets were already drawn enabled and a second click was silently dropped.
+    """
     st.session_state.pending_question = question
+    st.session_state.busy = True
 
 
 def clear_conversation() -> None:
@@ -447,12 +454,13 @@ def render_message(message: dict) -> None:
             st.caption(f"error: {str(message['error'])[:220]}")
 
         query_id = message.get("query_id")
-        if message["role"] == "assistant" and query_id:
+        is_error = bool(message.get("error")) and not message.get("mode")
+        if message["role"] == "assistant" and query_id and not is_error:
             left, right, _ = st.columns([1, 1, 6])
-            if left.button("Helpful", key=f"up-{query_id}", use_container_width=True):
+            if left.button("Helpful", key=f"up-{message['id']}", use_container_width=True):
                 set_feedback(query_id, "up")
                 st.toast("Feedback saved")
-            if right.button("Not helpful", key=f"down-{query_id}", use_container_width=True):
+            if right.button("Not helpful", key=f"down-{message['id']}", use_container_width=True):
                 set_feedback(query_id, "down")
                 st.toast("Feedback saved")
 
@@ -467,8 +475,12 @@ def ask(question: str) -> dict:
 
 
 def build_messages(question: str, result: dict) -> list[dict]:
-    """The two messages a question produces, in the shape the renderer expects."""
-    user = {"role": "user", "content": question}
+    """The two messages a question produces, in the shape the renderer expects.
+
+    Every message carries a unique id, and every widget key is derived from it. A deterministic
+    id would collide when the same question fails twice, and Streamlit raises DuplicateWidgetID.
+    """
+    user = {"role": "user", "content": question, "id": uuid.uuid4().hex[:8]}
 
     if "__error__" in result:
         assistant = {
@@ -476,7 +488,7 @@ def build_messages(question: str, result: dict) -> list[dict]:
             "content": "Something went wrong while answering that question. "
                        "The error is shown below.",
             "error": result["__error__"],
-            "query_id": f"error-{abs(hash(question)) % 10**8}",
+            "id": uuid.uuid4().hex[:8],
         }
         return [user, assistant]
 
@@ -495,6 +507,7 @@ def build_messages(question: str, result: dict) -> list[dict]:
         "confidence": result.get("confidence", ""),
         "error": result.get("error", ""),
         "query_id": result.get("query_id", ""),
+        "id": uuid.uuid4().hex[:8],
     }
     return [user, assistant]
 
@@ -502,6 +515,11 @@ def build_messages(question: str, result: dict) -> list[dict]:
 # --------------------------------------------------------------------------- page
 def main() -> None:
     init_state()
+
+    # Safety: a run that ends with busy set and nothing queued would leave the UI locked
+    # forever. Clear it, so the page can never become permanently disabled.
+    if st.session_state.busy and not st.session_state.pending_question:
+        st.session_state.busy = False
 
     header()
     warm_embeddings()
@@ -551,13 +569,17 @@ def main() -> None:
 
     # ---------------------------------------------------------------- one processing block
     pending = st.session_state.get("pending_question")
-    if pending and not st.session_state.get("busy", False):
-        st.session_state.busy = True
-        try:
-            with st.spinner("Searching the documents …"):
-                result = ask(pending)
-        finally:
-            st.session_state.busy = False          # always resets, even if the pipeline raised
+    if pending and st.session_state.get("busy", False):
+        # Show the question being answered, so the spinner has context. This is a transient
+        # render: the run ends in st.rerun(), and the question then appears once from messages.
+        with st.chat_message("user", avatar=avatar("user")):
+            st.markdown(pending)
+        with st.chat_message("assistant", avatar=avatar("assistant")):
+            try:
+                with st.spinner("Searching the documents …"):
+                    result = ask(pending)
+            finally:
+                st.session_state.busy = False      # always resets, even if the pipeline raised
 
         st.session_state.messages.extend(build_messages(pending, result))
         st.session_state.pending_question = None

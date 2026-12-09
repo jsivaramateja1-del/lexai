@@ -2,13 +2,21 @@
 
     python tests/apptest_flows.py
 
-Each flow is run three times, in sequence, against a stubbed pipeline, so the check is about the
-interface rather than about retrieval. The stub returns a normal answer, a refusal, or an error
-depending on the question, which is what the flows need.
+What this checks: the interface - buttons, queueing, busy state, clearing, persistence, and the
+error path. Retrieval quality is measured by scripts/run_eval.py and scripts/faithfulness.py.
+
+The pipeline is stubbed on purpose: this file answers "does the UI behave", and a stub lets it
+force a refusal and an exception on demand, which a real corpus cannot do deterministically.
+
+    LEXAI_REAL_PIPELINE=1 python tests/apptest_flows.py
+
+runs the same flows against the real pipeline. The two checks that inject an exception are then
+reported as SKIP, because a real pipeline cannot be asked to fail on command.
 """
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -19,15 +27,19 @@ import src.embedder as embedder                                  # noqa: E402
 import src.pipeline as pipeline                                  # noqa: E402
 import src.retriever as retriever                                # noqa: E402
 
-retriever.stats = lambda: {"chunks": 628, "collection": "ip_documents"}
-embedder.embedding_dimension = lambda: 384
+REAL = os.getenv("LEXAI_REAL_PIPELINE") == "1"
 
 CALLS: list[str] = []
+BUSY_WHEN_CALLED: list[bool] = []
 
 
 def stub_answer(question: str, history=None):
     """A result shaped like the real one, with a refusal and an error path."""
+    import streamlit as st
+
     CALLS.append(question)
+    BUSY_WHEN_CALLED.append(bool(st.session_state.get("busy")))
+
     if "copyright" in question.lower():
         return {"query_id": "refusal-1", "question": question, "strong": False,
                 "confidence": "none", "answer": "The provided documents do not cover this. "
@@ -38,6 +50,8 @@ def stub_answer(question: str, history=None):
                 "disclaimer": ""}
     if "explode" in question.lower():
         raise RuntimeError("simulated pipeline failure")
+    if "fail twice" in question.lower():
+        raise RuntimeError("simulated failure, second attempt")
     return {"query_id": f"q-{len(CALLS)}", "question": question, "strong": True,
             "confidence": "high", "answer": f"Answer about: {question}",
             "mode": "extractive", "error": "",
@@ -52,19 +66,31 @@ def stub_answer(question: str, history=None):
             "disclaimer": ""}
 
 
-pipeline.answer_question = stub_answer
+if REAL:
+    PIPELINE = "real (embedder + ChromaDB retriever + answer pipeline as shipped)"
+else:
+    PIPELINE = "stubbed (no embedder, no retriever, no API)"
+    retriever.stats = lambda: {"chunks": 628, "collection": "ip_documents"}
+    embedder.embedding_dimension = lambda: 384
+    pipeline.answer_question = stub_answer
 
 from streamlit.testing.v1 import AppTest                        # noqa: E402
 
 RESULTS: list[tuple[str, bool, str]] = []
+SKIPPED: list[tuple[str, str]] = []
 
 
 def record(name: str, ok: bool, detail: str = "") -> None:
     RESULTS.append((name, ok, detail))
 
 
+def skip(name: str, why: str) -> None:
+    """A check that needs the stub. Reported, never counted as a pass."""
+    SKIPPED.append((name, why))
+
+
 def app() -> AppTest:
-    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=120)
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=180)
     at.run()
     return at
 
@@ -81,62 +107,113 @@ def ask_via_box(at: AppTest, question: str) -> None:
     at.chat_input[0].set_value(question).run()
 
 
+# --------------------------------------------------------------- the seven original flows
 def run_flow_round(round_number: int) -> None:
     at = app()
-    record(f"r{round_number} initial render", not at.exception, str(at.exception)[:80])
+    record(f"r{round_number} 1 initial render", not at.exception, str(at.exception)[:80])
 
-    # 1. click example A -> an answer appears
     button(at, "Can I patent software?").click().run()
-    record(f"r{round_number} 1 example A answers", len(answers(at)) == 1, f"{len(answers(at))} answers")
+    record(f"r{round_number} 2 example A answers", len(answers(at)) == 1,
+           f"{len(answers(at))} answers")
 
-    # 2. click example B -> a second answer, A still in history
     button(at, "What is not patentable?").click().run()
     history = answers(at)
-    record(f"r{round_number} 2 example B answers, A kept", len(history) == 2,
-           f"{len(history)} answers: {[h[:24] for h in history]}")
+    record(f"r{round_number} 3 example B answers, A kept", len(history) == 2,
+           f"{len(history)} answers")
 
-    # 3. click example C -> a third answer
     button(at, "What counts as an invention?").click().run()
-    record(f"r{round_number} 3 example C answers", len(answers(at)) == 3, f"{len(answers(at))} answers")
+    record(f"r{round_number} 4 example C answers", len(answers(at)) == 3,
+           f"{len(answers(at))} answers")
 
-    # 4. clear -> empty conversation, no exception
     button(at, "Clear conversation").click().run()
-    record(f"r{round_number} 4 clear empties the conversation",
+    record(f"r{round_number} 5 clear empties the conversation",
            at.session_state["messages"] == [] and not at.exception,
            f"{len(at.session_state['messages'])} messages, {len(at.exception)} exceptions")
 
-    # 5. click an example straight after clear -> an answer appears
     button(at, "What rights does a patent give me?").click().run()
-    record(f"r{round_number} 5 example after clear answers", len(answers(at)) == 1,
+    record(f"r{round_number} 6 example after clear answers", len(answers(at)) == 1,
            f"{len(answers(at))} answers")
 
-    # 6. the chat box takes the same path
     ask_via_box(at, "what is a collective mark")
-    record(f"r{round_number} 6 chat input answers", len(answers(at)) == 2, f"{len(answers(at))} answers")
+    record(f"r{round_number} 7 chat input answers", len(answers(at)) == 2,
+           f"{len(answers(at))} answers")
 
-    # 7. a refusal renders the refusal text, not a blank screen
     ask_via_box(at, "how long does copyright last in india")
     last = at.session_state["messages"][-1]["content"] if at.session_state["messages"] else ""
-    record(f"r{round_number} 7 refusal renders text", "do not cover" in last, last[:48])
+    record(f"r{round_number} 8 refusal renders text", "do not cover" in last, last[:44])
 
-    # 8. a pipeline failure shows an error message, not a blank screen
-    ask_via_box(at, "please explode")
-    last = at.session_state["messages"][-1]["content"] if at.session_state["messages"] else ""
-    record(f"r{round_number} 8 error is visible", "went wrong" in last, last[:48])
+    if REAL:
+        skip(f"r{round_number} 9 pipeline error is visible", "needs an injected exception")
+    else:
+        ask_via_box(at, "please explode")
+        last = at.session_state["messages"][-1]["content"] if at.session_state["messages"] else ""
+        record(f"r{round_number} 9 pipeline error is visible", "went wrong" in last, last[:44])
 
-    record(f"r{round_number} no exceptions at the end", not at.exception, str(at.exception)[:80])
+    record(f"r{round_number} 10 no exceptions at the end", not at.exception,
+           str(at.exception)[:80])
+
+
+# ------------------------------------------------------------ the four cases from the review
+def run_new_cases(round_number: int) -> None:
+    at = app()
+
+    # A. the same question fails twice: two visible errors, unique ids, no DuplicateWidgetID
+    if REAL:
+        skip(f"r{round_number} 11 same failure twice", "needs an injected exception")
+    else:
+        ask_via_box(at, "fail twice")
+        ask_via_box(at, "fail twice")
+        errors = [m for m in at.session_state["messages"]
+                  if m["role"] == "assistant" and m.get("error")]
+        ids = [m.get("id") for m in at.session_state["messages"]]
+        record(f"r{round_number} 11 same failure twice",
+               len(errors) == 2 and not at.exception and len(set(ids)) == len(ids),
+               f"{len(errors)} errors, {len(set(ids))} unique ids, {len(at.exception)} exceptions")
+
+    # B. busy is True while the pipeline runs, False afterwards
+    at2 = app()
+    BUSY_WHEN_CALLED.clear()
+    button(at2, "Can I patent software?").click().run()
+    record(f"r{round_number} 12 busy true during processing",
+           bool(BUSY_WHEN_CALLED) and all(BUSY_WHEN_CALLED),
+           f"observed {BUSY_WHEN_CALLED}")
+    record(f"r{round_number} 13 busy false afterwards",
+           at2.session_state["busy"] is False, f"busy={at2.session_state['busy']}")
+
+    # C. the question appears exactly once in the transcript
+    at3 = app()
+    ask_via_box(at3, "what is a collective mark")
+    asked = [m for m in at3.session_state["messages"] if m["role"] == "user"]
+    record(f"r{round_number} 14 question appears once", len(asked) == 1,
+           f"{len(asked)} user message(s)")
+
+    # D. clear immediately after an answer, then click an example
+    at4 = app()
+    button(at4, "Can I patent software?").click().run()
+    button(at4, "Clear conversation").click().run()
+    button(at4, "What is not patentable?").click().run()
+    record(f"r{round_number} 15 clear then example works",
+           len(answers(at4)) == 1 and not at4.exception,
+           f"{len(answers(at4))} answers, {len(at4.exception)} exceptions")
 
 
 for round_number in (1, 2, 3):
     run_flow_round(round_number)
+    run_new_cases(round_number)
 
+print()
+print(f"pipeline under test : {PIPELINE}")
+print(f"checks              : {len(RESULTS)} run, {len(SKIPPED)} skipped, "
+      f"{len(RESULTS) + len(SKIPPED)} total")
 print()
 width = max(len(name) for name, _, _ in RESULTS)
 for name, ok, detail in RESULTS:
     print(f"{'PASS' if ok else 'FAIL'}  {name:{width}}  {detail}")
+for name, why in SKIPPED:
+    print(f"SKIP  {name:{width}}  {why}")
 
 failed = [name for name, ok, _ in RESULTS if not ok]
 print()
-print(f"{len(RESULTS) - len(failed)} passed, {len(failed)} failed")
+print(f"{len(RESULTS) - len(failed)} passed, {len(failed)} failed, {len(SKIPPED)} skipped")
 if failed:
     sys.exit(1)
