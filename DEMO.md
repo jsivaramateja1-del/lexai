@@ -11,14 +11,16 @@ Four minutes. One take. Everything below assumes the app is warm and the questio
    question. Streamlit Community Cloud sleeps an idle app; the first request after sleep can take
    20–30 seconds and would appear on camera as a hang.
 2. **Reboot it** (⋮ → Reboot app) if the last deploy was recent, then reload the page.
-3. **Check the secrets match your local numbers.** The measured figures came from a local `.env`
-   with `MAX_DISTANCE=0.40`. If the cloud secrets set something else, the refusal behaviour on
-   camera will not match the numbers you report.
-4. **Fall back to local if the cloud is slow:** `streamlit run app.py`. Same code, no network
+3. **Check the secrets match your local numbers.** `MAX_DISTANCE` is **0.35** on both the local
+   `.env` and the cloud secrets. If they differ, the refusal behaviour on camera will not match the
+   numbers you report.
+4. **Set `LLM_TIMEOUT=15` in `.env` and in the cloud secrets.** A stalled model reply then falls
+   back to quoted passages in about 15 s instead of freezing the screen.
+5. **Fall back to local if the cloud is slow:** `streamlit run app.py`. Same code, no network
    between you and the model, and no cold start.
-5. Close the bookmark bar (`Ctrl+Shift+B`), silence notifications, and clear the conversation so
+6. Close the bookmark bar (`Ctrl+Shift+B`), silence notifications, and clear the conversation so
    the page starts empty.
-6. Three tabs, in this order: **1** the app, **2** GitHub, **3** the results table.
+7. Three tabs, in this order: **1** the app, **2** GitHub, **3** the results table.
 
 ---
 
@@ -31,9 +33,9 @@ Four minutes. One take. Everything below assumes the app is warm and the questio
 | 0:55–1:25 | Open **Sources**. Point at a card's document, page and similarity. | "Every claim traces to a passage. Each card shows the document, the page, and which ranker found it." |
 | 1:25–1:55 | Open **How the agent searched**. Point at the attempts and verdicts. | "Each attempt is recorded with its query, page, score and verdict. When the first phrasing scored weakly the agent rephrased it in the statute's own words." |
 | 1:55–2:30 | Type **How long does copyright last in India?** Let it refuse. | "The Copyright Act is not in the corpus, so it refuses. The model was never called — there was no opportunity to invent a section number." |
-| 2:30–3:05 | Type **How long does a trade mark registration last?** Point at the confidence caption if it shows. | "Second statute, still cited. Confidence is reported, so a weak match is visible rather than hidden." |
+| 2:30–3:05 | Type **How long does a trade mark registration last?** Point at the confidence caption — "Low confidence — this answer rests on a provisional match." — if it shows. | "Second statute, still cited. Confidence is reported, so a weak match is visible rather than hidden." |
 | 3:05–3:30 | Click **Clear conversation**. Point at the empty page. | "Clearing resets the conversation, not the index." |
-| 3:30–4:00 | Alt-tab to GitHub. Show the file list and the test count. | "Eighty-eight tests, the evaluation results, and a ZIP that runs locally." |
+| 3:30–4:00 | Alt-tab to GitHub. Show the file list and the test count. | "Ninety-nine tests, the evaluation results, and a ZIP that runs locally." |
 
 ---
 
@@ -58,6 +60,10 @@ Four minutes. One take. Everything below assumes the app is warm and the questio
 - **Do not read the script off the screen.** Read it twice now, then speak from memory and let the
   wording drift.
 - **Do not re-record for a small stumble.** A slightly imperfect take sounds like a person.
+- **If "Can I patent software?" opens with "Yes" and then says "excluded", press Clear and ask
+  again.** The model's wording varies between runs, and that answer contradicts itself.
+- **If an answer takes more than 10 s on camera, stop, press Clear and ask again.** Cut the slow
+  take when editing.
 
 ## After you stop
 
