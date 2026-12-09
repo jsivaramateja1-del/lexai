@@ -270,7 +270,7 @@ Real numbers from the current build — two statutes, 120 pages, 628 chunks, quo
 | Citations present | **100%** of answered questions |
 | Faithfulness | **94.5% to 96.1%** across runs, with refusal and disclaimer sentences set aside |
 | Chunks indexed | 628 (900 characters, 150 overlap, page-scoped, word-aligned) |
-| Unit tests | 96 passing, plus a 43-check system drive and 54 UI checks |
+| Unit tests | 99 passing, plus a 43-check system drive and 57 UI checks |
 
 > **Run-to-run variation.** Faithfulness moved between 94.5% and 96.1% across four runs of the same
 > system, and refusal accuracy moves by a question or two between runs, because the model's wording
@@ -284,12 +284,12 @@ Real numbers from the current build — two statutes, 120 pages, 628 chunks, quo
 ### Known limits
 
 - **Five questions still miss retrieval:** Q07 (compulsory licence), Q14 (rights of patentees),
-  Q22 (renewal fee), Q30 (trade mark), Q35 (certification trade mark). Each is diagnosed: the
-  statutory page exists but ranks below the fifth passage because the question's words are common
-  across the corpus.
+  Q22 (renewal fee), Q30 (trade mark), Q35 (certification trade mark). Causes are not yet
+  diagnosed.
 - **Part of the retrieval gain is fitted.** The glossary was extended against observed misses, so
-  85.3% is a figure on this 34-question set. A held-out set written afterwards scored lower, which
-  is the honest estimate of generalisation.
+  85.3% is a figure on this 34-question set. A second set of 34 answerable questions,
+  written after the dev set and never used to choose a change, scored 71.4% hit@5. The 14-point gap
+  against 85.3% is the honest estimate of how much of the dev figure is fitting.
 - **Faithfulness is a lexical proxy**, not an entailment model: it catches invented specifics, not
   inverted meaning.
 - **Model output varies run to run.** Five questions flip between refused and answered when their
@@ -347,7 +347,8 @@ with the statutory wording.
 | `MAX_DISTANCE` | `.env` | cosine distance above which a passage is rejected |
 | `STRONG_DISTANCE` | `.env` | distance at which a passage is accepted outright |
 | `PROMPT_RULESET` | env | `full` (rules 1–12, default), `base` (1–8), `lean` (1–8 + 10 and 12 reworded) |
-| `LLM_TIMEOUT` | env | 30 s ceiling; on timeout, 401, 429, 5xx, empty reply or bad JSON the answer falls back to quoted passages with mode `llm_error` |
+| `LLM_TIMEOUT` | env | default 15, capped at 30 by code; on timeout, 401, 429, 5xx, empty reply or bad JSON the answer falls back to quoted passages with mode `llm_error` |
+| `LLM_BUDGET_S` | env | default 25; total wall-clock budget per question across every model call, retries included |
 
 Glossary matching is multi-word and article-insensitive: a phrase key wins over a generic word key,
 so "license my patent" does not search for *compulsory licences*. `STATUTORY_BIGRAMS` holds phrases
