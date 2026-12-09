@@ -32,6 +32,7 @@ from src.config import (
     TOP_K,
 )
 from src.logger import set_feedback
+from src.generator import llm_available
 from src.pipeline import answer_question
 
 st.set_page_config(
@@ -210,8 +211,6 @@ def current_theme() -> str:
 
 def header() -> None:
     st.markdown(build_css(current_theme()), unsafe_allow_html=True)
-    from src.generator import llm_available
-
     if LLM_ENABLED and not llm_available():
         # One line, no traceback: the app is fully usable in quote mode.
         st.caption("No valid API key configured — answering with quoted statute passages.")
@@ -235,8 +234,6 @@ def header() -> None:
 
     # llm_available() also requires a key, so a deployment with no secret shows quote mode
     # rather than claiming the model is in use.
-    from src.generator import llm_available
-
     live_llm = llm_available()
     mode = "LLM answers" if live_llm else "quote mode"
     agent_state = f"agent · up to {MAX_ATTEMPTS} searches" if AGENT_ENABLED else "single search"
@@ -271,6 +268,16 @@ def sidebar() -> None:
         st.header("Knowledge base")
         try:
             info = retriever.stats()
+        except Exception as exc:                                  # noqa: BLE001
+            info, store_error = None, str(exc)
+        else:
+            store_error = ""
+
+        if store_error:
+            st.error(f"Vector store unavailable: {store_error}")
+        else:
+            # Rendering sits OUTSIDE the try on purpose: a NameError here must surface as a
+            # traceback in the logs, not be disguised as a database problem.
             st.markdown(
                 f"""
                 <div class="stat"><span>Chunks indexed</span><b>{info['chunks']}</b></div>
@@ -280,8 +287,6 @@ def sidebar() -> None:
                 """,
                 unsafe_allow_html=True,
             )
-        except Exception as exc:                                  # noqa: BLE001
-            st.error(f"Vector store unavailable: {exc}")
 
         st.write("")
         # a callback, so the clear happens before the page renders - not in the middle of a run

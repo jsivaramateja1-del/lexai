@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import time
 
-from src import agent, config, generator
+from src import agent, generator
 from src.config import DISCLAIMER, TOP_K
 from src.logger import log_query, new_query_id
 

@@ -89,6 +89,11 @@ def skip(name: str, why: str) -> None:
     SKIPPED.append((name, why))
 
 
+def error_boxes(at: AppTest) -> list[str]:
+    """Every st.error on the page, main area and sidebar. A red box must never appear."""
+    return [e.value for e in at.error] + [e.value for e in at.sidebar.error]
+
+
 def app() -> AppTest:
     at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=180)
     at.run()
@@ -110,7 +115,8 @@ def ask_via_box(at: AppTest, question: str) -> None:
 # --------------------------------------------------------------- the seven original flows
 def run_flow_round(round_number: int) -> None:
     at = app()
-    record(f"r{round_number} 1 initial render", not at.exception, str(at.exception)[:80])
+    record(f"r{round_number} 1 initial render", not at.exception and not error_boxes(at),
+           f"exceptions={str(at.exception)[:40]} errors={error_boxes(at)}")
 
     button(at, "Can I patent software?").click().run()
     record(f"r{round_number} 2 example A answers", len(answers(at)) == 1,
@@ -149,8 +155,9 @@ def run_flow_round(round_number: int) -> None:
         last = at.session_state["messages"][-1]["content"] if at.session_state["messages"] else ""
         record(f"r{round_number} 9 pipeline error is visible", "went wrong" in last, last[:44])
 
-    record(f"r{round_number} 10 no exceptions at the end", not at.exception,
-           str(at.exception)[:80])
+    record(f"r{round_number} 10 no exceptions or error boxes at the end",
+           not at.exception and not error_boxes(at),
+           f"exceptions={str(at.exception)[:40]} errors={error_boxes(at)}")
 
 
 # ------------------------------------------------------------ the four cases from the review
@@ -224,6 +231,7 @@ def run_new_cases(round_number: int) -> None:
     record(f"r{round_number} 18 hindi/tamil/emoji do not crash",
            not at7.exception and len(answers(at7)) == 3,
            f"{len(answers(at7))} answers, {len(at7.exception)} exceptions")
+    record(f"r{round_number} 19 no error boxes anywhere", not error_boxes(at7), f"{error_boxes(at7)}")
 
 
 for round_number in (1, 2, 3):

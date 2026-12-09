@@ -1,3 +1,4 @@
 # Development only: a host installs requirements.txt, not this file.
 -r requirements.txt
 pytest>=8.0
+pyflakes
