@@ -31,3 +31,10 @@ Thumbs.db
 
 # Convenience script for the local machine, not part of the project
 activate.bat
+
+# Faithfulness runs write timestamped detail; keep the tree clean without hiding the committed
+# eval/results.csv and eval/faithfulness.csv, which the README quotes.
+eval/faith_*.csv
+eval/dump_*.txt
+eval/baseline_*.csv
+scripts/*_old.py
